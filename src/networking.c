@@ -86,3 +86,5 @@ int init_socket() {
 
   return sock_fd;
 }
+
+// TODO: remove the #define for the port, remove the hardcoded "tailscale0", these should be flags
