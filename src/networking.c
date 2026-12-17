@@ -33,6 +33,9 @@ int get_tailscale_ip(struct sockaddr *addr) {
 
   // go through the linked list and look for the `tailscale0` network
   for (ifa_it = ifa; ifa_it != NULL; ifa_it = ifa_it->ifa_next) {
+    if (ifa_it->ifa_addr == NULL) {
+      continue;
+    }
     if (ifa_it->ifa_addr->sa_family == AF_INET && strcmp(ifa_it->ifa_name, "tailscale0") == 0) {
       break;
     }
@@ -43,7 +46,7 @@ int get_tailscale_ip(struct sockaddr *addr) {
     return -1;
   }
 
-  addr = ifa_it->ifa_addr;
+  *addr = *ifa_it->ifa_addr;
 
   freeifaddrs(ifa);
   return 0;
@@ -75,7 +78,7 @@ int init_socket() {
   struct sockaddr_in *this_addr = (struct sockaddr_in *)&this_addr_init;
   this_addr->sin_port = htons(SOCKET_PORT);
 
-  if (bind(sock_fd, (struct sockaddr*) &this_addr, sizeof(this_addr)) == -1) {
+  if (bind(sock_fd, (struct sockaddr*) this_addr, sizeof(*this_addr)) == -1) {
     perror("Failed to bind the socket.\n");
     close(sock_fd);
     return -1;
