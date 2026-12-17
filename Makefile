@@ -1,12 +1,12 @@
 CC = gcc
-CFLAGS = -Wall
+CFLAGS = -Wall -Wextra
 TARGET = bin/main
-SRC = src/main.c
+SRCS = src/main.c src/logging.c src/networking.c
 
 all: $(TARGET)
 
-$(TARGET): $(SRC)
-	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
+$(TARGET): $(SRCS)
+	$(CC) $(CFLAGS) $(SRCS) -o $(TARGET)
 
 clean:
 	rm -f $(TARGET)
