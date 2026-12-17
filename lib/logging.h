@@ -6,4 +6,5 @@
 #define INFO 2
 
 int logm(unsigned char level, char *log_format, ...);
+
 #endif

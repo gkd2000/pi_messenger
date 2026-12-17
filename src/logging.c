@@ -25,7 +25,7 @@ int logm(unsigned char level, char* log_format, ...) {
     fprintf(stderr, "`time(NULL)` call failed.");
   }
   else {
-    struct tm *local_time = gmtime(&now);
+    struct tm *local_time = gmtime(&now); // probably want UTC because the pis will be in different time zones
     strftime(time_str, sizeof(time_str), "%H:%M:%S (%Y-%m-%d)", local_time);
   }
 
