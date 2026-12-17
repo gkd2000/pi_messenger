@@ -1,15 +1,15 @@
 This is an application for sending and displaying messages on a raspberry pi.
 
 lib - contains #defines and function signatures
-- networking.h
-- graphics.h
+|- networking.h
+|- graphics.h
 src
-- main.c
-- networking.c
+|- main.c
+|- networking.c
   - establish connection
   - receive and send messages
   - recover from send failures / outages?
-- graphics.c
+|- graphics.c
   - display messages
   - display input box for message to be sent (perhaps when space bar is pressed)
   - display past messages?
