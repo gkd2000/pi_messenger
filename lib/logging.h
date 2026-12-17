@@ -5,6 +5,7 @@
 #define WARN 1
 #define INFO 2
 
-int logm(unsigned char level, char *log_format, ...);
+int logft(unsigned char level, char *log_format, ...);
+int logperrf(char *log_format, ...);
 
 #endif

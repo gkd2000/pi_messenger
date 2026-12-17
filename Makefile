@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra
+CFLAGS = -Wall -Wextra -fsanitize=address,undefined
 TARGET = bin/main
 SRCS = src/main.c src/logging.c src/networking.c
 

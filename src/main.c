@@ -9,7 +9,7 @@
 int verbosity = WARN; // global variable so logging.c can see it and decide what messages to print
 
 int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol) {
-  char *flags = "i:p:v6";
+  char *flags = "i:p:v";
   int opt;
 
   // set defaults; the required flags are set to garbage data
@@ -34,21 +34,18 @@ int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol
         }
         *pn = pn_int;
         break;
-      case '6':
-        *protocol = AF_INET6;
-        break;
       case 'v':
         verbosity = INFO; // verbose means all logs are printed
         break;
       default:
-        fprintf(stderr, "Usage: -i interface_name -p port_number [-6]");
+        fprintf(stderr, "Usage: -i interface_name -p port_number");
         return -1;
     }
   }
 
   // check to make sure the required flags were actually passed
   if (*iname == NULL) {
-    fprintf(stderr, "Usage: -i interface_name [-p port_number (default: 30030)] [-6]");
+    fprintf(stderr, "Usage: -i interface_name [-p port_number (default: 30030)]");
     return -1;
   }
 
@@ -64,15 +61,16 @@ int main (int argc, char *argv[]) {
     return -1;
   }
 
-  logm(INFO, "[INITIAL CONFIGURATION DETAILS]\n  Interface name: %s\n  Protocol: %d\n  Port number: %d", interface_name, protocol, port_num);
+  logft(INFO, "program started and flags parsed");
+  logft(INFO, "(flags) interface name: %s, protocol: %s, port number: %d", interface_name, iptos(protocol), port_num);
 
-  int sock_fd = init_socket(protocol, interface_name, port_num);
+  int sock_fd = init_socket(interface_name, port_num);
   if (sock_fd == -1) {
-    logm(ERROR, "Failed to intialize the socket. Giving up...");
+    logft(ERROR, "failed to intialize the socket. Giving up...");
     return -1;
   }
 
-  logm(INFO, "Socket opened with file descriptor: %d", sock_fd);
+  logft(INFO, "socket file descriptor: %d", sock_fd);
 
   close(sock_fd);
   return 0;
