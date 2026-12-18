@@ -4,9 +4,11 @@
 #include <netinet/in.h>
 
 #define DEFAULT_PORT 30030
+#define MAX_MESSAGE_LENGTH 1024
 
 int init_socket(char *iname, int port_num);
 const char* iptos(int af);
 void print_socketaddr_info(struct sockaddr_in *addr);
+void *accept_connections (void* arg);
 
 #endif

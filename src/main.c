@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <getopt.h>
 #include <sys/socket.h>
+#include <pthread.h>
 #include "../lib/logging.h"
 #include "../lib/networking.h"
 
@@ -55,7 +56,7 @@ int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol
 int main (int argc, char *argv[]) {
   char *interface_name;
   int port_num;
-  int protocol;
+  int protocol; // will be set to IPv4, but could add IPv6 support at some point
 
   if (wrangle_options(argc, argv, &interface_name, &port_num, &protocol) == -1) {
     return -1;
@@ -64,14 +65,28 @@ int main (int argc, char *argv[]) {
   logft(INFO, "program started and flags parsed");
   logft(INFO, "(flags) interface name: %s, protocol: %s, port number: %d", interface_name, iptos(protocol), port_num);
 
-  int sock_fd = init_socket(interface_name, port_num);
-  if (sock_fd == -1) {
+  int listening_sock_fd = init_socket(interface_name, port_num);
+  if (listening_sock_fd == -1) {
     logft(ERROR, "failed to intialize the socket. Giving up...");
     return -1;
   }
 
-  logft(INFO, "socket file descriptor: %d", sock_fd);
+  logft(INFO, "listening socket file descriptor: %d", listening_sock_fd);
+  listen(listening_sock_fd, 1); // only 1 other pi will connect to the pi on this port
 
-  close(sock_fd);
+  logft(INFO, "calling `accept_connections` to accept incoming connections on the socket...");
+
+  pthread_t accepting_thread_id;
+
+  if (pthread_create(&accepting_thread_id, NULL, accept_connections, &listening_sock_fd) != 0) {
+    logperrf("`pthread_create` call failed");
+    return -1;
+  }
+
+  while (1) {
+    continue;
+  }
+
+  close(listening_sock_fd);
   return 0;
 }
