@@ -185,7 +185,8 @@ int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) 
 
 int ack_message(int peer_fd, uint16_t m_id, uint8_t ack) {
   message_ack_t m_ack = {m_id, ack};
-  if (send(peer_fd, &m_ack, sizeof(m_ack), 0) != 0) {
+  if (send(peer_fd, &m_ack, sizeof(m_ack), 0) == -1) {
+    logperrf("`send` call failed when acking a message");
     return -1;
   }
   return 0;
@@ -244,7 +245,7 @@ void *accept_connections (void* arg) {
   return NULL;
 }
 
-int dns_resolve(char *name, struct sockaddr_storage *out) {
+int dns_resolve(char *name, struct sockaddr_storage *out) { // will find IPv4 or IPv6, it doesn't care
   struct addrinfo hints, *res;
 
   size_t log_buff_sz = 128;
@@ -273,7 +274,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out) {
     memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
     free(res);
     return 0;
-  } else { //ipv6
+  } else { //must be ipv6
     struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
     free(res);
@@ -281,7 +282,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out) {
   }
 }
 
-int send_message(message_t *msg) {
+int send_message(char *hostname, int port, message_t *msg) {
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
     logperrf("`socket` call failed when trying to send a message");
@@ -289,24 +290,37 @@ int send_message(message_t *msg) {
   }
 
   struct sockaddr_storage addr = {0};
-  if (dns_resolve(other_pi_hostname, &addr) != 0) {
+  if (dns_resolve(hostname, &addr) != 0) {
     logft(ERROR, "`dns_resolve` failed when trying to send a message");
     return -1;
   }
+  assert(addr.ss_family == AF_INET || addr.ss_family == AF_INET6); // DNS lookup has to return one of these
+  
+  struct sockaddr to_addr = {0};
 
-  struct sockaddr_in *other_pi_addr = (struct sockaddr_in *)&addr; // we're using IPv4
-  other_pi_addr->sin_port = htons(DEFAULT_PORT); // WARN: no suport for other ports
+  if (addr.ss_family == AF_INET) {
+    ((struct sockaddr_in *)&addr)->sin_port = htons(port);
+    to_addr = *((struct sockaddr *) (struct sockaddr_in *)&addr);
+  } else {
+    ((struct sockaddr_in6 *)&addr)->sin6_port = htons(port);
+    to_addr = *((struct sockaddr *) (struct sockaddr_in6 *)&addr);
+  }
 
-  if (connect(sock_fd, (struct sockaddr *)other_pi_addr, sizeof(*other_pi_addr)) < 0) {
+  if (connect(sock_fd, &to_addr, sizeof(to_addr)) < 0) {
     logperrf("`connect` call failed when trying to send a message");
     close(sock_fd);
     return -1;
   }
 
-  if (send(sock_fd, msg, sizeof(*msg), 0) != 0){
+  ssize_t bytes_sent = send(sock_fd, msg, sizeof(*msg), 0);
+  if (bytes_sent == -1){
     logperrf("`send` call failed when trying to send a message");
     return -1;
+  } else if (*((size_t *)&bytes_sent) < sizeof(*msg)) {
+    logft(WARN, "`send` call reports that not all of the message was sent");
   }
+
+  logft(INFO, "successfully sent the entire message");
 
   // TODO: await ack to ensure everything went OK
 

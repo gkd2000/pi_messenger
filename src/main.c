@@ -92,7 +92,7 @@ void send_message_loop () {
     m.len = input_len;
     memcpy(m.data, buff, input_len);
 
-    send_message(&m);
+    send_message(other_pi_hostname, DEFAULT_PORT, &m);
     i++;
     sleep(1);
   }

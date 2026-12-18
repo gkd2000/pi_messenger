@@ -27,6 +27,6 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz);
 int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out);
 int ack_message(int peer_fd, uint16_t m_id, uint8_t ack);
 void *accept_connections (void* arg);
-int send_message(message_t *msg);
+int send_message(char *hostname, int port, message_t *msg);
 
 #endif
