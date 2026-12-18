@@ -14,9 +14,10 @@ void DisplayText(char *str) {
   start_color();
   init_pair(1, COLOR_BLUE, COLOR_RED);
 
-  WINDOW *testWin = newwin(50, 50, 0, 0);
-  wbkgd(testWin, COLOR_PAIR(1));
-  wrefresh(testWin);
+  // WINDOW *testWin = newwin(50, 50, 0, 0);
+  // wbkgd(testWin, COLOR_PAIR(1));
+  printw("Try resizing your window(if possible) and then run this program again");
+  refresh();
 
   int ch;
   while((ch = getch()) != ' ') {;}
