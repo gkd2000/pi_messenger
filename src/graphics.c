@@ -35,7 +35,7 @@ void DisplayText(char *str) {
   // }
   // wbkgd(testWin, COLOR_PAIR(1));
   // wrefresh(testWin);
-  refresh();
+  refresh(); // refresh before background means that vscode terminal displays correctly
   bkgd(COLOR_PAIR(1));
   refresh();
   attron(COLOR_PAIR(1));
