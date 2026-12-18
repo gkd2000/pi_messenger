@@ -2,6 +2,8 @@
 #include <string.h>
 #include <panel.h>
 
+#define COLOR_GRAY 1
+
 void DisplayText(char *str) {
   initscr(); // Initialize stuff, refresh standard screen
   if(has_colors())
@@ -13,12 +15,14 @@ void DisplayText(char *str) {
   noecho(); // Do not echo the current character to screen
   keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
   // start_color();
-  init_pair(1, COLOR_BLUE, COLOR_GREEN);
+  init_pair(1, COLOR_GREEN, COLOR_GRAY);
+  init_color(COLOR_GRAY, 169, 169, 169);
+  init_color(COLOR_GREEN, 33, 0xff, 66);
 
   int x = 0;
   int y = 0;
   getmaxyx(stdscr, y, x);
-  printw("x is %d and y is %d\n", x, y);
+  printw("x is %d and y is %d. COLORS is %d\n", x, y, COLORS);
 
   // WINDOW *testWin = newwin(y, x, 0, 0);
   // if (!testWin) {
@@ -35,9 +39,11 @@ void DisplayText(char *str) {
   attron(COLOR_PAIR(1));
   char *msg = "hello bonzo <3";
   int msgLen = strlen(msg);
+  attron(A_BOLD);
   mvprintw(y / 2, (x - msgLen) / 2, "%s", msg);
   // printw("Try resizing your window(if possible) and then run this program again");
   attroff(COLOR_PAIR(1));
+  attroff(A_BOLD);
   refresh();
 
   int ch;
