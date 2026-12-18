@@ -2,7 +2,7 @@
 #include <string.h>
 #include <panel.h>
 
-#define COLOR_GRAY 1
+#define COLOR_GRAY 16
 
 void DisplayText(char *str) {
   initscr(); // Initialize stuff, refresh standard screen
@@ -16,8 +16,8 @@ void DisplayText(char *str) {
   keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
   // start_color();
   init_pair(1, COLOR_GREEN, COLOR_GRAY);
-  init_color(COLOR_GRAY, 169, 169, 169);
-  init_color(COLOR_GREEN, 33, 0xff, 66);
+  init_color(COLOR_GRAY, 100, 100, 169);
+  init_color(COLOR_GREEN, 0, 0xff, 0);
 
   int x = 0;
   int y = 0;
