@@ -19,26 +19,27 @@ void DisplayText(char *str) {
   getmaxyx(stdscr, y, x);
   printw("x is %d and y is %d\n", x, y);
 
-  WINDOW *testWin = newwin(y, x, 0, 0);
-  if (!testWin) {
-    printw("failed to make window\n");
-  }
-  else
-  {
-    printw("window created\n");
-  }
-  wbkgd(testWin, COLOR_PAIR(1));
-  wrefresh(testWin);
-  // bkgd(COLOR_PAIR(1));
-  // attron(COLOR_PAIR(1));
-  // printw("Try resizing your window(if possible) and then run this program again");
-  // attroff(COLOR_PAIR(1));
-  // refresh();
+  // WINDOW *testWin = newwin(y, x, 0, 0);
+  // if (!testWin) {
+  //   printw("failed to make window\n");
+  // }
+  // else
+  // {
+  //   printw("window created\n");
+  // }
+  // wbkgd(testWin, COLOR_PAIR(1));
+  // wrefresh(testWin);
+  bkgd(COLOR_PAIR(1));
+  refresh();
+  attron(COLOR_PAIR(1));
+  printw("Try resizing your window(if possible) and then run this program again");
+  attroff(COLOR_PAIR(1));
+  refresh();
 
   int ch;
   while((ch = getch()) != ' ') {;}
 
-  wborder(testWin, ' ', ' ', ' ',' ',' ',' ',' ',' ');
+  // wborder(testWin, ' ', ' ', ' ',' ',' ',' ',' ',' ');
 	/* The parameters taken are 
 	 * 1. win: the window on which to operate
 	 * 2. ls: character to be used for the left side of the window 
@@ -50,8 +51,8 @@ void DisplayText(char *str) {
 	 * 8. bl: character to be used for the bottom left corner of the window 
 	 * 9. br: character to be used for the bottom right corner of the window
 	 */
-	wrefresh(testWin);
-	delwin(testWin);
+	// wrefresh(testWin);
+	// delwin(testWin);
 
   endwin(); // shut it down
 }
