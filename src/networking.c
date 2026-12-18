@@ -27,7 +27,7 @@ const char* iptos(int af) {
 }
 
 // This function prints the IP and port information associated with an IPv4 or IPv6 socket
-int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz) {
+int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) {
   uint16_t port;
   switch (addr->sa_family) {
     case AF_INET:
@@ -40,9 +40,13 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz) {
       }
       port = ntohs(addr_temp4->sin_port);
 
-      snprintf(buff, sz, "ip: %s, port: %u", ip_str4, port);
+      if (port_data == true) {
+        snprintf(buff, sz, "ip: %s, port: %u", ip_str4, port);
+      } else {
+        snprintf(buff, sz, "ip: %s", ip_str4);
+      }
       break;
-    case AF_INET6:
+    case AF_INET6: // the same exact code but with a 6 everywhere. sigh...
       struct sockaddr_in6 *addr_temp6 = (struct sockaddr_in6 *)addr;
 
       char ip_str6[INET6_ADDRSTRLEN];
@@ -52,7 +56,11 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz) {
       }
       port = ntohs(addr_temp6->sin6_port);
 
-      snprintf(buff, sz, "ip: %s, port: %u", ip_str6, port);
+      if (port_data == true) {
+        snprintf(buff, sz, "ip: %s, port: %u", ip_str6, port);
+      } else {
+        snprintf(buff, sz, "ip: %s", ip_str6);
+      }
       break;
     default:
       logft(ERROR, "address in `sockaddr_info` call is neither ipv4 nor ipv6. writing \"\" instead");
@@ -63,9 +71,9 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz) {
   return 0;
 }
 
-// This function looks up the interface with whatever name is supplied and graps the associated IPv4 address
+// This function looks up the interface with whatever name is supplied and grabs the first associated IPv4 address
 // (Hopefully that exists)
-int get_interface_ip(char *iname, struct sockaddr *addr) {
+int get_interface_ipv4(char *iname, struct sockaddr *addr) {
   struct ifaddrs *ifa, *ifa_it; // "ifa" = interface address. ifa_it is an iterator.
 
   if (getifaddrs(&ifa) == -1) {
@@ -75,7 +83,7 @@ int get_interface_ip(char *iname, struct sockaddr *addr) {
 
   // go through the linked list and look for the network named whatever `iname` is.
   for (ifa_it = ifa; ifa_it != NULL; ifa_it = ifa_it->ifa_next) {
-    if (ifa_it->ifa_addr == NULL) { // if this is null, the next if statement fails
+    if (ifa_it->ifa_addr == NULL) { // if this is NULL, the next if statement causes a segfault
       continue;
     }
     if (ifa_it->ifa_addr->sa_family == AF_INET && strcmp(ifa_it->ifa_name, iname) == 0) {
@@ -98,10 +106,9 @@ int get_interface_ip(char *iname, struct sockaddr *addr) {
 
 // Initialize the listening socket with the designated port
 int init_listening_socket(char *iname, int port) {
-  struct sockaddr_storage this_addr_s = {0};
-  struct sockaddr_in *this_addr = (struct sockaddr_in *)&this_addr_s;
+  struct sockaddr_in this_pi_addr = {0};
 
-  size_t buff_size = 256;
+  size_t buff_size = 128;
   char buff[buff_size]; // for printing socket info
 
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // SOCK_STREAM = TCP
@@ -110,85 +117,64 @@ int init_listening_socket(char *iname, int port) {
     return -1;
   }
 
+  // allow us to reuse the socket address more quickly after the program ends, good for debugging
   int opt = 1;
   if (setsockopt(sock_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) != 0) {
     logperrf("`setsockopt` call failed"); // it's ok if this fails
   }
 
-  if (get_interface_ip(iname, (struct sockaddr *)this_addr) != 0) { //
+  if (get_interface_ipv4(iname, (struct sockaddr *)&this_pi_addr) != 0) { //
     close(sock_fd);
     return -1; // error messages are handled by the get_interface_ip function call
   }
-  assert(this_addr->sin_family == AF_INET); // We had better have found an IPv4 address
+  assert(this_pi_addr.sin_family == AF_INET); // We had better have found an IPv4 address
 
-  this_addr->sin_port = htons(port);
+  this_pi_addr.sin_port = htons(port);
 
-  sockaddr_info((struct sockaddr *)this_addr, buff, buff_size);
+  sockaddr_info((struct sockaddr *)&this_pi_addr, buff, buff_size, true);
   logft(INFO, "binding listening socket with info %s", buff);
 
-  if (bind(sock_fd, (struct sockaddr *)this_addr, sizeof(*this_addr)) != 0) {
+  if (bind(sock_fd, (struct sockaddr *)&this_pi_addr, sizeof(this_pi_addr)) != 0) {
     logperrf("`bind` call failed");
     close(sock_fd);
     return -1;
   }
-
-  sockaddr_info((struct sockaddr *)this_addr, buff, buff_size);
   logft(INFO, "successfully bound socket");
 
   return sock_fd;
 }
 
-int parse_ack(uint8_t *bs, size_t bs_sz, message_ack_t *out) {
-  size_t ack_size = sizeof(message_ack_t);
-  if (bs_sz != ack_size) {
-    logft(ERROR, "tried to parse an ack bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(message_ack_t));
-    return -1;
-  }
-
-  memcpy(out, bs, bs_sz);
-  return 0;
-}
-
 int parse_message(uint8_t *bs, size_t bs_sz, message_t *out) {
   size_t msg_size = sizeof(message_t);
+
   if (bs_sz != msg_size) {
     logft(ERROR, "tried to parse a message bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(message_t));
     return -1;
   }
-
   memcpy(out, bs, bs_sz);
   return 0;
 }
 
 int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) {
   ssize_t bytes_received = recv(peer_fd, bs, bs_sz, 0);
+
   if (bytes_received < 0) {
     logperrf("`recv` call failed when receiving a message");
     return -1;
   } else if (bytes_received == 0) {
     logft(WARN, "peer closed the connection without sending a message");
-    // TODO: memcpy some stuff like an invalid ID so that we know no message has been received
+    // TODO: memcpy some stuff like an invalid ID so that we know no message has been recieved in the part
+    // of the program that calls this
     return 0;
   }
-
   logft(INFO, "received message bytestring of length %zd bytes", bytes_received);
 
   if (parse_message(bs, bs_sz, msg_out) != 0) {
     logft(ERROR, "failed to parse the message");
     return -1;
   }
-
   logft(INFO, "message length: %d, message id: %d, message contents on next line:", msg_out->len, msg_out->id);
   logft(INFO, "%s", msg_out->data);
-  return 0;
-}
-
-int ack_message(int peer_fd, uint16_t m_id, uint8_t ack) {
-  message_ack_t m_ack = {m_id, ack};
-  if (send(peer_fd, &m_ack, sizeof(m_ack), 0) == -1) {
-    logperrf("`send` call failed when acking a message");
-    return -1;
-  }
   return 0;
 }
 
@@ -208,35 +194,23 @@ void *accept_connections (void* arg) {
   struct sockaddr_in other_pi_addr;
   socklen_t addr_len = sizeof(other_pi_addr);
 
-  while (1) { //HACK: this thread just runs forever and is never gracefully shutdown
+  while (1) { //HACK: this thread just runs forever and cannot be gracefully shutdown
     other_pi_fd = accept(*sock_fd, (struct sockaddr *)&other_pi_addr, &addr_len);
+
     if (other_pi_fd == -1) {
       logperrf("`accept` call failed when trying to accept an incoming connection");
     }
-
     // log the peer's information
-    sockaddr_info((struct sockaddr *)&other_pi_addr, log_buff, log_buff_sz);
+    sockaddr_info((struct sockaddr *)&other_pi_addr, log_buff, log_buff_sz, true);
     logft(INFO, "accepted connection");
     logft(INFO, "peer info is %s", log_buff);
 
     // accept the message
     if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, &m) != 0) {
       logft(ERROR, "failed to accept the message");
-      if (ack_message(other_pi_fd, m.id, MSG_NO_PROCESS) != 0) {
-        logft(ERROR, "failed to ack that we could not process the message");
-        continue;
-      }
-      logft(INFO, "successfully ack'd that we could not process the message");
       continue;
     }
     logft(INFO, "successfully parsed the message");
-
-    // send the ack
-    if(ack_message(other_pi_fd, m.id, MSG_OK) == -1) {
-      logft(ERROR, "failed to ack that everything is ok"); // TODO: try to ack a few more times?
-      continue;
-    }
-    logft(INFO, "successfully ack'd everything is ok");
 
     //TODO: process the received message
   }
@@ -245,14 +219,14 @@ void *accept_connections (void* arg) {
   return NULL;
 }
 
-int dns_resolve(char *name, struct sockaddr_storage *out) { // will find IPv4 or IPv6, it doesn't care
+int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   struct addrinfo hints, *res;
 
   size_t log_buff_sz = 128;
   char log_buff[log_buff_sz]; // for logging info
 
   memset(&hints, 0, sizeof(hints));
-  hints.ai_family = AF_UNSPEC;
+  hints.ai_family = fam;
 
   if (getaddrinfo(name, NULL, &hints, &res) != 0) {
     logperrf("`getaddrinfo` call failed");
@@ -264,7 +238,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out) { // will find IPv4 or
     return -1;
   }
 
-  sockaddr_info(res->ai_addr, log_buff, log_buff_sz);
+  sockaddr_info(res->ai_addr, log_buff, log_buff_sz, false);
   logft(INFO, "dns lookup found info %s for the hostname `%s`", log_buff, name);
 
   memset(out, 0, sizeof(*out));
@@ -274,11 +248,15 @@ int dns_resolve(char *name, struct sockaddr_storage *out) { // will find IPv4 or
     memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
     free(res);
     return 0;
-  } else { //must be ipv6
+  } else if (res->ai_family == AF_INET6) { //must be ipv6
     struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
     free(res);
     return 0;
+  } else {
+    logft(ERROR, "`dns_resolve` got an address with an unsupported family type (neither ipv4 nor ipv6)");
+    free(res);
+    return -1;
   }
 }
 
@@ -290,23 +268,17 @@ int send_message(char *hostname, int port, message_t *msg) {
   }
 
   struct sockaddr_storage addr = {0};
-  if (dns_resolve(hostname, &addr) != 0) {
+  if (dns_resolve(hostname, &addr, AF_INET) != 0) {
     logft(ERROR, "`dns_resolve` failed when trying to send a message");
     return -1;
   }
-  assert(addr.ss_family == AF_INET || addr.ss_family == AF_INET6); // DNS lookup has to return one of these
-  
-  struct sockaddr to_addr = {0};
+  assert(addr.ss_family == AF_INET);
 
-  if (addr.ss_family == AF_INET) {
-    ((struct sockaddr_in *)&addr)->sin_port = htons(port);
-    to_addr = *((struct sockaddr *) (struct sockaddr_in *)&addr);
-  } else {
-    ((struct sockaddr_in6 *)&addr)->sin6_port = htons(port);
-    to_addr = *((struct sockaddr *) (struct sockaddr_in6 *)&addr);
-  }
+  struct sockaddr_in *to_addr = (struct sockaddr_in *)&addr;
 
-  if (connect(sock_fd, &to_addr, sizeof(to_addr)) < 0) {
+  to_addr->sin_port = htons(port);
+
+  if (connect(sock_fd, (struct sockaddr *)to_addr, sizeof(*to_addr)) < 0) {
     logperrf("`connect` call failed when trying to send a message");
     close(sock_fd);
     return -1;
@@ -316,13 +288,11 @@ int send_message(char *hostname, int port, message_t *msg) {
   if (bytes_sent == -1){
     logperrf("`send` call failed when trying to send a message");
     return -1;
-  } else if (*((size_t *)&bytes_sent) < sizeof(*msg)) {
+  } else if (*((size_t *)&bytes_sent) < sizeof(*msg)) { // the casting...
     logft(WARN, "`send` call reports that not all of the message was sent");
   }
 
   logft(INFO, "successfully sent the entire message");
-
-  // TODO: await ack to ensure everything went OK
 
   return 0;
 }
