@@ -1,17 +1,22 @@
 #include <sys/socket.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <errno.h>
 #include <string.h>
 #include <ifaddrs.h>
 #include <netinet/in.h>
+#include <netdb.h>
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <assert.h>
 #include <pthread.h>
 #include "../lib/logging.h"
 #include "../lib/networking.h"
+
+extern char* this_pi_hostname;
+extern char* other_pi_hostname;
 
 const char* iptos(int af) {
   switch (af) {
@@ -91,8 +96,8 @@ int get_interface_ip(char *iname, struct sockaddr *addr) {
   return 0;
 }
 
-// Initialize the socket with the designated port
-int init_socket(char *iname, int port) {
+// Initialize the listening socket with the designated port
+int init_listening_socket(char *iname, int port) {
   struct sockaddr_storage this_addr_s = {0};
   struct sockaddr_in *this_addr = (struct sockaddr_in *)&this_addr_s;
 
@@ -106,11 +111,11 @@ int init_socket(char *iname, int port) {
   }
 
   int opt = 1;
-  if (setsockopt(sock_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1) {
+  if (setsockopt(sock_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) != 0) {
     logperrf("`setsockopt` call failed"); // it's ok if this fails
   }
 
-  if (get_interface_ip(iname, (struct sockaddr *)this_addr) == -1) { //
+  if (get_interface_ip(iname, (struct sockaddr *)this_addr) != 0) { //
     close(sock_fd);
     return -1; // error messages are handled by the get_interface_ip function call
   }
@@ -121,7 +126,7 @@ int init_socket(char *iname, int port) {
   sockaddr_info((struct sockaddr *)this_addr, buff, buff_size);
   logft(INFO, "binding listening socket with info %s", buff);
 
-  if (bind(sock_fd, (struct sockaddr *)this_addr, sizeof(*this_addr)) == -1) {
+  if (bind(sock_fd, (struct sockaddr *)this_addr, sizeof(*this_addr)) != 0) {
     logperrf("`bind` call failed");
     close(sock_fd);
     return -1;
@@ -162,12 +167,13 @@ int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) 
     return -1;
   } else if (bytes_received == 0) {
     logft(WARN, "peer closed the connection without sending a message");
+    // TODO: memcpy some stuff like an invalid ID so that we know no message has been received
     return 0;
   }
 
   logft(INFO, "received message bytestring of length %zd bytes", bytes_received);
 
-  if (parse_message(bs, bs_sz, msg_out) == -1) {
+  if (parse_message(bs, bs_sz, msg_out) != 0) {
     logft(ERROR, "failed to parse the message");
     return -1;
   }
@@ -179,7 +185,7 @@ int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) 
 
 int ack_message(int peer_fd, uint16_t m_id, uint8_t ack) {
   message_ack_t m_ack = {m_id, ack};
-  if (send(peer_fd, &m_ack, sizeof(m_ack), 0) == -1) {
+  if (send(peer_fd, &m_ack, sizeof(m_ack), 0) != 0) {
     return -1;
   }
   return 0;
@@ -213,9 +219,9 @@ void *accept_connections (void* arg) {
     logft(INFO, "peer info is %s", log_buff);
 
     // accept the message
-    if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, &m) == -1) {
+    if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, &m) != 0) {
       logft(ERROR, "failed to accept the message");
-      if (ack_message(other_pi_fd, m.id, MSG_NO_PROCESS) == -1) {
+      if (ack_message(other_pi_fd, m.id, MSG_NO_PROCESS) != 0) {
         logft(ERROR, "failed to ack that we could not process the message");
         continue;
       }
@@ -226,7 +232,7 @@ void *accept_connections (void* arg) {
 
     // send the ack
     if(ack_message(other_pi_fd, m.id, MSG_OK) == -1) {
-      logft(ERROR, "failed to ack that everything is ok");
+      logft(ERROR, "failed to ack that everything is ok"); // TODO: try to ack a few more times?
       continue;
     }
     logft(INFO, "successfully ack'd everything is ok");
@@ -234,7 +240,75 @@ void *accept_connections (void* arg) {
     //TODO: process the received message
   }
 
-  logft(INFO, "`accept_connections_thread` cleaning up and quitting..."); //TODO: this never happens
+  logft(INFO, "`accept_connections_thread` cleaning up and quitting..."); //WARN: this never happens
   return NULL;
 }
 
+int dns_resolve(char *name, struct sockaddr_storage *out) {
+  struct addrinfo hints, *res;
+
+  size_t log_buff_sz = 128;
+  char log_buff[log_buff_sz]; // for logging info
+
+  memset(&hints, 0, sizeof(hints));
+  hints.ai_family = AF_UNSPEC;
+
+  if (getaddrinfo(name, NULL, &hints, &res) != 0) {
+    logperrf("`getaddrinfo` call failed");
+    return -1;
+  }
+
+  if (!res) {
+    logft(ERROR, "failed to find any addresses matching hostname: %s", name);
+    return -1;
+  }
+
+  sockaddr_info(res->ai_addr, log_buff, log_buff_sz);
+  logft(INFO, "dns lookup found info %s for the hostname `%s`", log_buff, name);
+
+  memset(out, 0, sizeof(*out));
+
+  if (res->ai_family == AF_INET) {
+    struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
+    memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
+    free(res);
+    return 0;
+  } else { //ipv6
+    struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
+    memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
+    free(res);
+    return 0;
+  }
+}
+
+int send_message(message_t *msg) {
+  int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
+  if (sock_fd == -1) {
+    logperrf("`socket` call failed when trying to send a message");
+    return -1;
+  }
+
+  struct sockaddr_storage addr = {0};
+  if (dns_resolve(other_pi_hostname, &addr) != 0) {
+    logft(ERROR, "`dns_resolve` failed when trying to send a message");
+    return -1;
+  }
+
+  struct sockaddr_in *other_pi_addr = (struct sockaddr_in *)&addr; // we're using IPv4
+  other_pi_addr->sin_port = htons(DEFAULT_PORT); // WARN: no suport for other ports
+
+  if (connect(sock_fd, (struct sockaddr *)other_pi_addr, sizeof(*other_pi_addr)) < 0) {
+    logperrf("`connect` call failed when trying to send a message");
+    close(sock_fd);
+    return -1;
+  }
+
+  if (send(sock_fd, msg, sizeof(*msg), 0) != 0){
+    logperrf("`send` call failed when trying to send a message");
+    return -1;
+  }
+
+  // TODO: await ack to ensure everything went OK
+
+  return 0;
+}

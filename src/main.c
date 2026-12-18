@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 #include <unistd.h>
 #include <getopt.h>
 #include <sys/socket.h>
@@ -13,6 +14,9 @@ int verbosity = WARN; // global variable so logging.c can see it and decide what
 
 static pthread_cond_t stop_cond = PTHREAD_COND_INITIALIZER;
 static bool should_stop = false;
+
+char* this_pi_hostname = "vesC.tail49bb1d.ts.net";
+char* other_pi_hostname = "vesc.tail49bb1d.ts.net";
 
 int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol) {
   char *flags = "i:p:v";
@@ -72,6 +76,28 @@ void *sigint_thread(void *arg) {
   return NULL;
 }
 
+void send_message_loop () {
+  unsigned int i = 0;
+  while (true) {
+    char buff[1024];
+    printf("enter a message to send: ");
+    fgets(buff, sizeof(buff), stdin);
+
+    printf("entered: %s", buff);
+    printf("sending...\n");
+
+    size_t input_len = strlen(buff);
+    message_t m = {0};
+    m.id = i;
+    m.len = input_len;
+    memcpy(m.data, buff, input_len);
+
+    send_message(&m);
+    i++;
+    sleep(1);
+  }
+}
+
 int main (int argc, char *argv[]) {
   char *interface_name;
   int port_num;
@@ -84,7 +110,7 @@ int main (int argc, char *argv[]) {
   logft(INFO, "program started and flags parsed");
   logft(INFO, "(flags) interface name: %s, protocol: %s, port number: %d", interface_name, iptos(protocol), port_num);
 
-  int listening_sock_fd = init_socket(interface_name, port_num);
+  int listening_sock_fd = init_listening_socket(interface_name, port_num);
   if (listening_sock_fd == -1) {
     logft(ERROR, "failed to intialize the socket. Giving up...");
     return -1;
@@ -110,6 +136,9 @@ int main (int argc, char *argv[]) {
   sigdelset(&set, SIGINT);
   pthread_sigmask(SIG_SETMASK, &set, NULL); // now we want to see SIGINT again
 
+  sleep(1);
+  send_message_loop(); // for testing purposes for now
+ 
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
   // code comes after this
