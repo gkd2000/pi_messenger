@@ -1,4 +1,5 @@
 #include <ncurses.h>
+#include <string.h>
 #include <panel.h>
 
 void DisplayText(char *str) {
@@ -32,7 +33,10 @@ void DisplayText(char *str) {
   bkgd(COLOR_PAIR(1));
   refresh();
   attron(COLOR_PAIR(1));
-  printw("Try resizing your window(if possible) and then run this program again");
+  char *msg = "hello bonzo <3";
+  int msgLen = strlen(msg);
+  mvprintw(y / 2, (x - msgLen) / 2, "%s", msg);
+  // printw("Try resizing your window(if possible) and then run this program again");
   attroff(COLOR_PAIR(1));
   refresh();
 
