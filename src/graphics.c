@@ -3,6 +3,7 @@
 #include <panel.h>
 
 #define COLOR_GRAY 16
+#define MY_GREEN 17
 
 void DisplayText(char *str) {
   initscr(); // Initialize stuff, refresh standard screen
@@ -15,9 +16,9 @@ void DisplayText(char *str) {
   noecho(); // Do not echo the current character to screen
   keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
   // start_color();
-  init_pair(1, COLOR_GREEN, COLOR_GRAY);
+  init_pair(1, MY_GREEN, COLOR_GRAY);
   init_color(COLOR_GRAY, 100, 100, 169);
-  init_color(COLOR_GREEN, 0, 0xff, 0);
+  init_color(MY_GREEN, 0, 0xff, 0);
 
   int x = 0;
   int y = 0;
@@ -34,6 +35,7 @@ void DisplayText(char *str) {
   // }
   // wbkgd(testWin, COLOR_PAIR(1));
   // wrefresh(testWin);
+  refresh();
   bkgd(COLOR_PAIR(1));
   refresh();
   attron(COLOR_PAIR(1));
