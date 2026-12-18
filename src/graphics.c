@@ -16,7 +16,9 @@ void DisplayText(char *str) {
 
   // WINDOW *testWin = newwin(50, 50, 0, 0);
   // wbkgd(testWin, COLOR_PAIR(1));
+  attron(COLOR_PAIR(1));
   printw("Try resizing your window(if possible) and then run this program again");
+  attroff(COLOR_PAIR(1));
   refresh();
 
   int ch;
