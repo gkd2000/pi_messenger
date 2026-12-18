@@ -15,11 +15,6 @@ struct __attribute__((packed)) message {
     char data[1024];
 };
 
-struct __attribute__((packed)) messages {
-    uint32_t num;
-    struct message data[];
-};
-
 struct __attribute__((packed)) message_ack {
     uint32_t id;
     uint8_t ack;
@@ -71,17 +66,16 @@ int main() {
 
     uint8_t ack_buff[sizeof(struct message_ack)];
 
-    uint32_t num_msgs = 1;
-    size_t msgs_sz = sizeof(num_msgs) + num_msgs * sizeof(struct message);
-    struct messages *msgs = malloc(msgs_sz);
-    if (msgs) {
-        msgs->num = num_msgs;
-        char msg1_data[] = "test message";
-        char msg1_buff[1024] = "test message";
-        struct message msg1 = {1, sizeof(msg1_data), msg1_buff};
-        memcpy(&(msgs->data[0]), &msg1, sizeof(msg1));
-        send(sockfd, msgs, msgs_sz, 0);
-        free(msgs);
+    char msg_str[] = "test message";
+    size_t msg_size = sizeof(struct message) + sizeof(msg_str);
+    struct message *msg = malloc(msg_size);
+    if (msg) {
+        msg->len = sizeof(msg_str);
+        msg->id = 1;
+        memcpy(msg->data, msg_str, sizeof(msg_str));
+
+        send(sockfd, msg, msg_size, 0);
+        free(msg);
     }
 
     ssize_t bytes_received = recv(sockfd, ack_buff, sizeof(ack_buff), 0);
