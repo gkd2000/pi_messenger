@@ -10,9 +10,22 @@
 #define MSG_NO_PROCESS 1
 #define MSG_NO_DISPLAY 2
 
-int init_socket(char *iname, int port_num);
+typedef struct __attribute__((packed)) message {
+  uint32_t id;
+  uint16_t len;
+  char data[MAX_MESSAGE_LENGTH];
+} message_t;
+
+typedef struct __attribute__((packed)) message_ack {
+  uint32_t id_fst;
+  uint32_t id_lst;
+} message_ack_t;
+
+int init_socket(char *iname, int port);
 const char* iptos(int af);
-void print_socketaddr_info(struct sockaddr_in *addr);
+int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz);
+int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out);
+int ack_message(int peer_fd, uint16_t m_id, uint8_t ack);
 void *accept_connections (void* arg);
 
 #endif

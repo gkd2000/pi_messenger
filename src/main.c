@@ -1,13 +1,18 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <unistd.h>
 #include <getopt.h>
 #include <sys/socket.h>
 #include <pthread.h>
+#include <signal.h>
 #include "../lib/logging.h"
 #include "../lib/networking.h"
 
 int verbosity = WARN; // global variable so logging.c can see it and decide what messages to print
+
+static pthread_cond_t stop_cond = PTHREAD_COND_INITIALIZER;
+static bool should_stop = false;
 
 int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol) {
   char *flags = "i:p:v";
@@ -53,6 +58,20 @@ int wrangle_options(int argc, char* argv[], char **iname, int *pn, int* protocol
   return 0;
 }
 
+// this is a worker thread that listens for SIGINT (e.g., from Ctrl+C) and tells all other threads to clean up and stop
+// currently it is not used
+void *sigint_thread(void *arg) {
+  sigset_t *set = (sigset_t *)arg;
+  int sig;
+
+  // waits until the SIGINT signal arrives
+  if (sigwait(set, &sig) == 0) {
+      should_stop = true;
+      pthread_cond_broadcast(&stop_cond); // broadcast to all threads that they should stop
+  }
+  return NULL;
+}
+
 int main (int argc, char *argv[]) {
   char *interface_name;
   int port_num;
@@ -73,20 +92,30 @@ int main (int argc, char *argv[]) {
 
   logft(INFO, "listening socket file descriptor: %d", listening_sock_fd);
   listen(listening_sock_fd, 1); // only 1 other pi will connect to the pi on this port
+  
+  sigset_t set;
+  sigemptyset(&set);
+  sigaddset(&set, SIGINT);
+  // when Ctrl+C is pressed, other threads won't respond; they inhert the behavior set here
+  pthread_sigmask(SIG_BLOCK, &set, NULL);
 
-  logft(INFO, "calling `accept_connections` to accept incoming connections on the socket...");
+  pthread_t accept_connections_tid;
 
-  pthread_t accepting_thread_id;
-
-  if (pthread_create(&accepting_thread_id, NULL, accept_connections, &listening_sock_fd) != 0) {
+  logft(INFO, "creating new thread to accept incoming connections on the socket...");
+  if (pthread_create(&accept_connections_tid, NULL, accept_connections, &listening_sock_fd) != 0) {
     logperrf("`pthread_create` call failed");
     return -1;
   }
 
-  while (1) {
-    continue;
-  }
+  sigdelset(&set, SIGINT);
+  pthread_sigmask(SIG_SETMASK, &set, NULL); // now we want to see SIGINT again
 
+  // pthread_join blocks until the thread terminates
+  // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
+  // code comes after this
+  pthread_join(accept_connections_tid, NULL);
+
+  logft(INFO, "cleaning up");
   close(listening_sock_fd);
   return 0;
 }

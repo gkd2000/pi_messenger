@@ -13,17 +13,6 @@
 #include "../lib/logging.h"
 #include "../lib/networking.h"
 
-struct __attribute__((packed)) message {
-  uint32_t id;
-  uint16_t len;
-  char data[MAX_MESSAGE_LENGTH];
-};
-
-struct __attribute__((packed)) message_ack {
-  uint32_t id_fst;
-  uint32_t id_lst;
-};
-
 const char* iptos(int af) {
   switch (af) {
     case AF_INET: return "IPv4";
@@ -144,10 +133,10 @@ int init_socket(char *iname, int port) {
   return sock_fd;
 }
 
-int parse_ack(uint8_t *bs, size_t bs_sz, struct message_ack *out) {
-  size_t ack_size = sizeof(struct message_ack);
+int parse_ack(uint8_t *bs, size_t bs_sz, message_ack_t *out) {
+  size_t ack_size = sizeof(message_ack_t);
   if (bs_sz != ack_size) {
-    logft(ERROR, "tried to parse an ack bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(struct message_ack));
+    logft(ERROR, "tried to parse an ack bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(message_ack_t));
     return -1;
   }
 
@@ -155,10 +144,10 @@ int parse_ack(uint8_t *bs, size_t bs_sz, struct message_ack *out) {
   return 0;
 }
 
-int parse_message(uint8_t *bs, size_t bs_sz, struct message *out) {
-  size_t msg_size = sizeof(struct message);
+int parse_message(uint8_t *bs, size_t bs_sz, message_t *out) {
+  size_t msg_size = sizeof(message_t);
   if (bs_sz != msg_size) {
-    logft(ERROR, "tried to parse a message bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(struct message));
+    logft(ERROR, "tried to parse a message bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(message_t));
     return -1;
   }
 
@@ -166,7 +155,7 @@ int parse_message(uint8_t *bs, size_t bs_sz, struct message *out) {
   return 0;
 }
 
-int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, struct message *msg_out) {
+int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) {
   ssize_t bytes_received = recv(peer_fd, bs, bs_sz, 0);
   if (bytes_received < 0) {
     logperrf("`recv` call failed when receiving a message");
@@ -183,12 +172,13 @@ int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, struct message *msg_
     return -1;
   }
 
-  logft(INFO, "message length: %d, message id: %d, message contents:\n%s", msg_out->len, msg_out->id, msg_out->data);
+  logft(INFO, "message length: %d, message id: %d, message contents on next line:", msg_out->len, msg_out->id);
+  logft(INFO, "%s", msg_out->data);
   return 0;
 }
 
 int ack_message(int peer_fd, uint16_t m_id, uint8_t ack) {
-  struct message_ack m_ack = {m_id, ack};
+  message_ack_t m_ack = {m_id, ack};
   if (send(peer_fd, &m_ack, sizeof(m_ack), 0) == -1) {
     return -1;
   }
@@ -197,52 +187,35 @@ int ack_message(int peer_fd, uint16_t m_id, uint8_t ack) {
 
 void *accept_connections (void* arg) {
   logft(INFO, "successfully created the `accept_connections` thread");
+  int *sock_fd = (int *)arg;
 
   size_t log_buff_sz = 128;
-  size_t bs_buff_sz = sizeof(struct message);
+  size_t bs_buff_sz = sizeof(message_t);
   
   char log_buff[log_buff_sz]; // for logging info
 
-  // malloc a bunch of space for receiving info from the other pi
-  uint8_t *bs_buff = malloc(bs_buff_sz);
-  if (!bs_buff) {
-    logperrf("`malloc` failed when allocating space for the bytestring buffer `bs_bff`");
-    return NULL;
-  }
-  struct message *m = malloc(sizeof(struct message));
-  if (!m) {
-    logperrf("`malloc` failed when allocating space for the message `m`");
-    return NULL;
-  }
-  int *other_pi_fd = malloc(sizeof(int));
-  if (!other_pi_fd) {
-    logperrf("`malloc` failed when allocating space for `other_pi_fd`");
-    return NULL;
-  }
-  struct sockaddr_in *other_pi_addr = malloc(sizeof(struct sockaddr_in));
-  if (!other_pi_addr) {
-    logperrf("`malloc` failed when allocating space for `other_pi_addr`");
-    return NULL;
-  }
+  uint8_t bs_buff[bs_buff_sz]; // bytestring buffer holds exactly 1 message
+  message_t m;
 
+  int other_pi_fd;
+  struct sockaddr_in other_pi_addr;
   socklen_t addr_len = sizeof(other_pi_addr);
 
-  int *sock_fd = (int *)arg;
-  while (1) {
-    *other_pi_fd = accept(*sock_fd, (struct sockaddr *)other_pi_addr, &addr_len);
-    if (*other_pi_fd == -1) {
+  while (1) { //HACK: this thread just runs forever and is never gracefully shutdown
+    other_pi_fd = accept(*sock_fd, (struct sockaddr *)&other_pi_addr, &addr_len);
+    if (other_pi_fd == -1) {
       logperrf("`accept` call failed when trying to accept an incoming connection");
     }
 
     // log the peer's information
-    sockaddr_info((struct sockaddr *)other_pi_addr, log_buff, log_buff_sz);
+    sockaddr_info((struct sockaddr *)&other_pi_addr, log_buff, log_buff_sz);
     logft(INFO, "accepted connection");
     logft(INFO, "peer info is %s", log_buff);
 
     // accept the message
-    if (receive_message(*other_pi_fd, bs_buff, bs_buff_sz, m) == -1) {
+    if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, &m) == -1) {
       logft(ERROR, "failed to accept the message");
-      if (ack_message(*other_pi_fd, m->id, MSG_NO_PROCESS) == -1) {
+      if (ack_message(other_pi_fd, m.id, MSG_NO_PROCESS) == -1) {
         logft(ERROR, "failed to ack that we could not process the message");
         continue;
       }
@@ -252,20 +225,16 @@ void *accept_connections (void* arg) {
     logft(INFO, "successfully parsed the message");
 
     // send the ack
-    if(ack_message(*other_pi_fd, m->id, MSG_OK) == -1) {
+    if(ack_message(other_pi_fd, m.id, MSG_OK) == -1) {
       logft(ERROR, "failed to ack that everything is ok");
       continue;
     }
     logft(INFO, "successfully ack'd everything is ok");
 
-    // TODO: do we need to memset the malloc'd variables to 0? probably not... they just get overwritten
+    //TODO: process the received message
   }
 
-  // WARN: this never happens
-  free(bs_buff);
-  free(m);
-  free(other_pi_fd);
-  free(other_pi_addr);
-
+  logft(INFO, "`accept_connections_thread` cleaning up and quitting..."); //TODO: this never happens
   return NULL;
 }
+
