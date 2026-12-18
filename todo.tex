@@ -1,0 +1,21 @@
+- all the graphics related stuff
+
+- should store the messages in a database, probably
+- the program should have a buffer that keeps track of the last message that was attempted to be sent, and the last message received
+- probably main can just run some "get a new message to send" loop? i'm not sure how the displaying works
+
+- whenever a message comes in, we need a way to alert the thread that displays messages that a new message has come in. does the displaying thread do some sort of polling?
+  - there is probably a way to make a thread sleep until some sort of object has been changed, like an MVar in haskell
+  - i'd rather not do polling
+ 
+ - still have to write the "send messages" thread.
+   - right now i have a function that sends a message.
+   - if there is a network issue after a connection has been established, this sending function will block until the message actually goes through.
+   - we also need to handle the case when we try to send a message but we couldn't even establish a connection.
+     - we could either just give up instantly, or do some sort of exponential backoff retry for some amount of time. the second one is probably better.
+     - the program could try to ping google.com or something, to check if the network issue is this pi or the other pi in the case a connection couldn't be established.
+
+- can we get the log messages to display in the screen, if the user presses a key like "L"?
+- should we have a log file?
+
+- some code should probably be entirely removed when we're not debugging anymore
