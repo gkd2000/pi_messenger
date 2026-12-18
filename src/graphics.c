@@ -20,6 +20,13 @@ void DisplayText(char *str) {
   printw("x is %d and y is %d\n", x, y);
 
   WINDOW *testWin = newwin(y, x, 0, 0);
+  if (!testWin) {
+    printw("failed to make window\n");
+  }
+  else
+  {
+    printw("window created\n");
+  }
   wbkgd(testWin, COLOR_PAIR(1));
   wrefresh(testWin);
   // bkgd(COLOR_PAIR(1));
