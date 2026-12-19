@@ -15,8 +15,8 @@
 #include "../lib/logging.h"
 #include "../lib/networking.h"
 
-extern char* this_pi_hostname;
-extern char* other_pi_hostname;
+extern char* other_pi_ts_name;
+extern char* last_message_received;
 
 const char* iptos(int af) {
   switch (af) {
@@ -25,6 +25,11 @@ const char* iptos(int af) {
     default: return "unknown";
   };
 }
+
+size_t get_message_size(message_t *m) {
+  return (sizeof(*m) + m->len * sizeof(m->data[0]));
+}
+
 
 // This function prints the IP and port information associated with an IPv4 or IPv6 socket
 int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) {
@@ -73,6 +78,48 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) 
   return 0;
 }
 
+
+int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
+  struct addrinfo hints, *res;
+
+  size_t log_buff_sz = 128;
+  char log_buff[log_buff_sz]; // for logging info
+
+  memset(&hints, 0, sizeof(hints));
+  hints.ai_family = fam;
+
+  if (getaddrinfo(name, NULL, &hints, &res) != 0) {
+    logperrf("`getaddrinfo` call failed");
+    return -1;
+  }
+
+  if (!res) {
+    logft(ERROR, "failed to find any addresses matching hostname: %s", name);
+    return -1;
+  }
+
+  sockaddr_info(res->ai_addr, log_buff, log_buff_sz, false);
+  logft(INFO, "dns lookup found info %s for the hostname `%s`", log_buff, name);
+
+  memset(out, 0, sizeof(*out));
+
+  if (res->ai_family == AF_INET) {
+    struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
+    memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
+    free(res);
+    return 0;
+  } else if (res->ai_family == AF_INET6) {
+    struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
+    memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
+    free(res);
+    return 0;
+  } else {
+    logft(ERROR, "`dns_resolve` got an address with an unsupported family type (neither ipv4 nor ipv6)");
+    free(res);
+    return -1;
+  }
+}
+
 // This function looks up the interface with whatever name is supplied and grabs the first associated IPv4 address
 // (Hopefully that exists)
 int get_interface_ipv4(char *iname, struct sockaddr *addr) {
@@ -98,7 +145,7 @@ int get_interface_ipv4(char *iname, struct sockaddr *addr) {
     return -1;
   }
 
-  logft(INFO, "found interface %s with protocol IPv4", iname);
+  logft(ALWAYS, "found interface %s with protocol IPv4", iname);
 
   *addr = *ifa_it->ifa_addr;
 
@@ -134,31 +181,37 @@ int init_listening_socket(char *iname, int port) {
   this_pi_addr.sin_port = htons(port);
 
   sockaddr_info((struct sockaddr *)&this_pi_addr, buff, buff_size, true);
-  logft(INFO, "binding listening socket with info %s", buff);
+  logft(ALWAYS, "binding listening socket with info %s", buff);
 
   if (bind(sock_fd, (struct sockaddr *)&this_pi_addr, sizeof(this_pi_addr)) != 0) {
     logperrf("`bind` call failed");
     close(sock_fd);
     return -1;
   }
-  logft(INFO, "successfully bound socket");
+  logft(ALWAYS, "successfully bound socket");
 
   return sock_fd;
 }
 
-int parse_message(uint8_t *bs, size_t bs_sz, message_t *out) {
-  size_t msg_size = sizeof(message_t);
+int parse_message(uint8_t *bs, size_t bs_sz, message_t *msg_out, const size_t max_msg_sz) {
+  const size_t message_header_sz = sizeof(message_t); // returns the size of the fixed-length portion of message_t
 
-  if (bs_sz != msg_size) {
-    logft(ERROR, "tried to parse a message bytestring, but it contained %u bytes instead of %u", bs_sz, sizeof(message_t));
+  if (bs_sz <= message_header_sz) { // bytestring size is smaller than the `message_t` struct header
+    logft(ERROR, "tried to parse a message bytestring, but it only contained %u bytes, whereas the `message_t` header is made up of %u bytes", bs_sz, message_header_sz);
     return -1;
+  } else if (bs_sz > max_msg_sz) {
+    logft(WARN, "received a bytestring larger than the `message_t` can hold");
+    logft(WARN, "truncating message");
+    bs_sz = max_msg_sz;
   }
-  memcpy(out, bs, bs_sz);
+
+  memcpy(msg_out, bs, bs_sz);
   return 0;
 }
 
-int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) {
-  ssize_t bytes_received = recv(peer_fd, bs, bs_sz, 0);
+
+int receive_message(int peer_fd, uint8_t *bs_buff, size_t bs_buff_sz, message_t *msg_out, const size_t max_msg_sz) {
+  ssize_t bytes_received = recv(peer_fd, bs_buff, bs_buff_sz, 0);
 
   if (bytes_received < 0) {
     logperrf("`recv` call failed when receiving a message");
@@ -171,32 +224,44 @@ int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out) 
   }
   logft(INFO, "received message bytestring of length %zd bytes", bytes_received);
 
-  if (parse_message(bs, bs_sz, msg_out) != 0) {
+  if (parse_message(bs_buff, bytes_received, msg_out, max_msg_sz) != 0) {
     logft(ERROR, "failed to parse the message");
     return -1;
   }
   logft(INFO, "message length: %d, message id: %d, message contents on next line:", msg_out->len, msg_out->id);
-  logft(INFO, "%s", msg_out->data);
+  logft(INFO, "%.*s", msg_out->len, msg_out->data);
   return 0;
 }
 
+
 void *accept_connections (void* arg) {
-  logft(INFO, "successfully created the `accept_connections` thread");
+  logft(ALWAYS, "successfully created the `accept_connections` thread");
   int *sock_fd = (int *)arg;
 
-  size_t log_buff_sz = 128;
-  size_t bs_buff_sz = sizeof(message_t);
-  
-  char log_buff[log_buff_sz]; // for logging info
+  // `sizeof(message_t)` gives the size of the fixed length header of the message_t struct
+  const size_t max_msg_sz = sizeof(message_t) + MAX_MESSAGE_LENGTH;
 
+  size_t log_buff_sz = 128;
+  size_t bs_buff_sz = max_msg_sz;
+ 
+  char log_buff[log_buff_sz]; // for logging info
   uint8_t bs_buff[bs_buff_sz]; // bytestring buffer holds exactly 1 message
-  message_t m;
+
+  // one malloc call to allocate a resuable buffer to store each message
+  // if we receive a message of size larger than MAX_MESSAGE_LENGTH, then the message will be cut off
+  message_t *m = malloc(max_msg_sz);
+  if (!m) {
+    logperrf("`malloc` call failed");
+    logft(ERROR, "could not allocate space for the incoming messages");
+    logft(ERROR, "giving up");
+    return NULL;
+  }
 
   int other_pi_fd;
   struct sockaddr_in other_pi_addr;
   socklen_t addr_len = sizeof(other_pi_addr);
 
-  while (1) { //HACK: this thread just runs forever and cannot be gracefully shutdown
+  while (true) { //HACK: this thread just runs forever and cannot be gracefully shutdown
     other_pi_fd = accept(*sock_fd, (struct sockaddr *)&other_pi_addr, &addr_len);
 
     if (other_pi_fd == -1) {
@@ -208,61 +273,24 @@ void *accept_connections (void* arg) {
     logft(INFO, "peer info is %s", log_buff);
 
     // accept the message
-    if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, &m) != 0) {
+    if (receive_message(other_pi_fd, bs_buff, bs_buff_sz, m, max_msg_sz) != 0) {
       logft(ERROR, "failed to accept the message");
       continue;
     }
     logft(INFO, "successfully parsed the message");
 
     //TODO: process the received message
+
+    // memset(m, 0, max_msg_sz); // not REALLY necessary i think
   }
 
-  logft(INFO, "`accept_connections_thread` cleaning up and quitting..."); //WARN: this never happens
+  logft(ALWAYS, "`accept_connections_thread` is cleaning up quitting"); //WARN: this never happens
+  free(m);
   return NULL;
 }
 
-int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
-  struct addrinfo hints, *res;
 
-  size_t log_buff_sz = 128;
-  char log_buff[log_buff_sz]; // for logging info
-
-  memset(&hints, 0, sizeof(hints));
-  hints.ai_family = fam;
-
-  if (getaddrinfo(name, NULL, &hints, &res) != 0) {
-    logperrf("`getaddrinfo` call failed");
-    return -1;
-  }
-
-  if (!res) {
-    logft(ERROR, "failed to find any addresses matching hostname: %s", name);
-    return -1;
-  }
-
-  sockaddr_info(res->ai_addr, log_buff, log_buff_sz, false);
-  logft(INFO, "dns lookup found info %s for the hostname `%s`", log_buff, name);
-
-  memset(out, 0, sizeof(*out));
-
-  if (res->ai_family == AF_INET) {
-    struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
-    memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
-    free(res);
-    return 0;
-  } else if (res->ai_family == AF_INET6) { //must be ipv6
-    struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
-    memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
-    free(res);
-    return 0;
-  } else {
-    logft(ERROR, "`dns_resolve` got an address with an unsupported family type (neither ipv4 nor ipv6)");
-    free(res);
-    return -1;
-  }
-}
-
-int send_message(char *hostname, int port, message_t *msg) {
+int send_message(char *hostname, int port, message_t *m) {
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
     logperrf("`socket` call failed when trying to send a message");
@@ -286,15 +314,16 @@ int send_message(char *hostname, int port, message_t *msg) {
     return -1;
   }
 
-  ssize_t bytes_sent = send(sock_fd, msg, sizeof(*msg), 0);
+  const size_t m_sz = get_message_size(m);
+  ssize_t bytes_sent = send(sock_fd, m, m_sz, 0);
   if (bytes_sent == -1){
     logperrf("`send` call failed when trying to send a message");
     return -1;
-  } else if (*((size_t *)&bytes_sent) < sizeof(*msg)) { // the casting...
+  } else if (*((size_t *)&bytes_sent) < m_sz) { // the casting...
     logft(WARN, "`send` call reports that not all of the message was sent");
   }
 
-  logft(INFO, "successfully sent the entire message");
+  logft(LOG, "successfully sent the entire message");
 
   return 0;
 }

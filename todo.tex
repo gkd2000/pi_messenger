@@ -1,4 +1,5 @@
 - all the graphics related stuff
+- somehow logging should be done with ncurses, rather than printing to stdout. oh man
 
 - should store the messages in a database, probably
 - the program should have a buffer that keeps track of the last message that was attempted to be sent, and the last message received
@@ -8,7 +9,7 @@
   - there is probably a way to make a thread sleep until some sort of object has been changed, like an MVar in haskell
   - i'd rather not do polling
  
- - still have to write the "send messages" thread.
+- still have to write the "send messages" thread.
    - right now i have a function that sends a message.
    - if there is a network issue after a connection has been established, this sending function will block until the message actually goes through.
    - we also need to handle the case when we try to send a message but we couldn't even establish a connection.

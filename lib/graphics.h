@@ -6,6 +6,6 @@
 #ifndef GRAPHICS_H
 #define GRAPHICS_H
 
-void DisplayText(char *str);
+void DisplayText();
 
 #endif

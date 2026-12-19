@@ -1,11 +1,12 @@
 #ifndef LOGGING_H
 #define LOGGING_H
 
-#define ERROR 0
-#define WARN 1
-#define INFO 2
+#define ALWAYS 0
+#define ERROR 1
+#define WARN 2
+#define INFO 3
 
-int logft(unsigned char level, char *log_format, ...);
-int logperrf(char *log_format, ...);
+void logft(unsigned char level, char *log_format, ...);
+void logperrf(char *log_format, ...);
 
 #endif

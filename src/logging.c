@@ -3,6 +3,7 @@
 #include <time.h>
 #include <errno.h>
 #include <string.h>
+#include "../lib/logging.h"
 
 extern unsigned char verbosity;
 
@@ -19,9 +20,9 @@ void format_curr_time(char* buff, size_t buff_size) {
   }
 }
 
-int logft(unsigned char level, char* log_format, ...) {
+void logft(unsigned char level, char* log_format, ...) {
   if (level > verbosity) {
-    return 0;
+    return;
   }
 
   FILE *term_out = stderr; // where to output the error messages
@@ -36,27 +37,29 @@ int logft(unsigned char level, char* log_format, ...) {
 
   // level formatting
   switch (level) {
-    case 0:
+    case ALWAYS:
+      level_str = "[LOG]  ";
+      term_out = stdout;
+      break;
+    case ERROR:
       level_str = "[ERROR]";
       break;
-    case 1:
+    case WARN:
       level_str = "[WARN] ";
       break;
-    case 2:
+    case INFO:
       level_str = "[INFO] ";
-      term_out = stdout; // INFO level logs can be printed just through stdout
+      term_out = stdout;
       break;
     default:
       fprintf(stderr, "Unknown warning level of %d when logging. Log was:\n", level);
       vfprintf(stderr, log_format, args);
-      return -1;
   }
 
   // print the log
   fprintf(term_out, "%s %s ", time_str, level_str);
   vfprintf(term_out, log_format, args);
   fprintf(term_out, "\n");
-  return 0;
 }
 
 // essentially a perror wrapper
