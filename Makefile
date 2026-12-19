@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -fsanitize=address,undefined
+CFLAGS = -Wall -Wextra -fsanitize=address,undefined -g -fsanitize=address
 TARGET = bin/main # Final goal is to compile main
 SRCS = src/main.c src/graphics.c src/logging.c src/networking.c # Source files with code
 OBJS = $(patsubst src/%.c, obj/%.o, $(SRCS)) # Object files (replace .c extension with .o and put them in obj)
@@ -22,6 +22,6 @@ bin obj:
 	mkdir -p $@
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) obj/*
 
 .PHONY: all clean
