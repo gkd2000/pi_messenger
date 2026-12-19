@@ -1,10 +1,12 @@
 This is an application for sending and displaying messages on a raspberry pi.
 ```
 lib - contains #defines and function signatures
+|- logging.h
 |- networking.h
 |- graphics.h
 src
 |- main.c
+|- logging.c
 |- networking.c
   * establish connection
   * receive and send messages
