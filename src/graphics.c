@@ -3,94 +3,73 @@
 #include <ncurses.h>
 #include <string.h>
 #include <panel.h>
-#include "../lib/networking.h"
-#include "../lib/logging.h"
+#include <networking.h>
+#include <logging.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
 
 extern char *other_pi_ts_name;
 extern char *last_message_received; // BUG: reads/writes really need to be done with a mutex
+extern WINDOW *log_win;
+extern PANEL *log_panel;
 
-void DisplayText() {
-  initscr();
-  cbreak();
-  echo();
-  keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
-  curs_set(0);
+// a wrapper for deliver_message that tries to ensure everything is OK and prints messages to a window
+void send_message(WINDOW *m_win, char *hostname, int port, message_t *m) {
+  if (deliver_message(hostname, port, m) == 0) {
+    wprintw(m_win, "Message successfully sent!");
+    wrefresh(m_win);
 
-  // 1. Check and start color support
-  if (!has_colors()) {
-    endwin();
-    printf("Terminal does not support colors.\n");
+    noecho(); getch(); echo();
+
+    curs_set(0);
     return;
   }
-  start_color();
+  wprintw(m_win, "Message failed to send.");
+  wrefresh(m_win);
 
-  // 2. Define a color pair: (pair_id, foreground, background)
-  init_pair(1, COLOR_WHITE, COLOR_BLUE);
+  // TODO: what do we do in this case?
+}
 
-  // 3. Create a new window: (height, width, start_y, start_x)
-  int x, y;
-  getmaxyx(stdscr, y, x);
-
-  // 4. Apply the color pair to the entire window background
-  refresh();
-  bkgd(COLOR_PAIR(1));
-
-  // Add a border and text (they will inherit the window's colors)
-  const char *text = "Welcome! Press any key to start sending a message :)\n";
-  mvaddstr(y / 2, (x - strlen(text)) / 2, text);
-
-  // Refresh stdscr first, then the custom window
-  refresh();
-
-  noecho(); // this prevents `getch` from actually printing the chars it gets
-  getch();
-  echo(); // now it shows them again
-
-  WINDOW *win = newwin(y / 2, x, y / 2, 0);
-  PANEL *panel = new_panel(win);
-  bool panel_hidden = FALSE; // NOTE: it seems this can be queried with panel_hidden(panel)
-  show_panel(panel);
+void send_message_state(WINDOW *msg_win, PANEL *msg_panel) {
+  show_panel(msg_panel); update_panels(); doupdate();
+  mvwprintw(msg_win, 1, 0, "Start typing your message: ");
+  curs_set(1);
+  echo();
   update_panels();
   doupdate();
-  mvwprintw(win, 1, 0, "Start typing your message: ");
-  curs_set(1);
-  refresh();
-  wrefresh(win);
 
   char msg_buf[MAX_MESSAGE_LENGTH];
-  char char_buf[1];
-  wgetnstr(win, msg_buf, sizeof(msg_buf) - 1);
-  wprintw(win, "You entered: %s\n\n", msg_buf);
-  // refresh(); //NOTE: only need to refresh the window we made
-  wrefresh(win);
+  char c_buf[1] = {0};
+  wgetnstr(msg_win, msg_buf, sizeof(msg_buf) - 1);
+  wprintw(msg_win, "You entered: %s\n\n", msg_buf);
+  update_panels();
+  doupdate();
 
   unsigned int failed_attempts = 0;
-  while (char_buf[0] != 'y' && char_buf[0] != 'n') {
+  while (c_buf[0] != 'y' && c_buf[0] != 'n') {
     if (failed_attempts == 0) {
-      wprintw(win, "Send it? [y/n] ");
+      wprintw(msg_win, "Send it? [y/n] ");
     } else {
-      wprintw(win, "Please enter either y or n: ");
+      wprintw(msg_win, "Please enter either y or n: ");
     }
-    wrefresh(win);
-    wgetnstr(win, char_buf, 1);
+    wrefresh(msg_win);
+
+    echo();
+    wgetnstr(msg_win, c_buf, 1);
+    noecho();
+
     failed_attempts++;
   }
 
-  if (char_buf[0] == 'n') { // if they cancel the message send, abort
-    hide_panel(panel);
+  if (c_buf[0] == 'n') { // if they cancel the message send, abort
+    hide_panel(msg_panel);
+    wclear(msg_win);
+    hide_panel(msg_panel); update_panels(); doupdate();
     curs_set(0);
-    update_panels();
-    doupdate();
-    refresh();
-    getch();
-    delwin(win);
-    endwin();
+    update_panels(); doupdate();
+    return;
   }
-
-  // send message code here. in the future, should probably send a message using the send message wrapper
 
   const size_t msg_len = strlen(msg_buf);
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
@@ -103,12 +82,73 @@ void DisplayText() {
   msg->len = msg_len;
   memcpy(msg->data, msg_buf, msg->len);
 
-  // BUG: this prints a bunch of horribly formatted garbage to the panel
-  send_message(other_pi_ts_name, DEFAULT_PORT, msg); // WARN: default port hardcoded in, but this is probably ideal
+  send_message(msg_win, other_pi_ts_name, DEFAULT_PORT, msg); // WARN: default port hardcoded in, but this is probably ideal
   free(msg);
 
+  wclear(msg_win);
+  hide_panel(msg_panel); update_panels(); doupdate();
+}
+
+void main_loop(PANEL *main_panel) {
+  int x, y;
+  getmaxyx(stdscr, y, x);
+  char *text = "Welcome! Press space to start sending a message :)\n";
+  mvprintw(y/2, (x - strlen(text))/2, "%s", text);
+  update_panels(); doupdate();
+
+  WINDOW *msg_win = newwin(y / 2, x, y / 2 + 2, 0);
+  scrollok(msg_win, TRUE); // Allow scrolling if text overflows
+  PANEL *msg_panel = new_panel(msg_win);
+  hide_panel(msg_panel);
+
+  while (1) { //HACK: this never ends and so the program can not be gracefully ended
+    noecho();
+    char c = getch();
+    switch (c) {
+      case 'l':
+        show_panel(log_panel);
+        top_panel(log_panel);
+        update_panels(); doupdate();
+        char c = getch();
+        while (c /= 'l') { // press 'l' again to close the log panel
+          c = getchar();
+        }
+        hide_panel(log_panel);
+        top_panel(msg_panel);
+        update_panels(); doupdate();
+        break;
+      case ' ':
+        send_message_state(msg_win, msg_panel);
+        break;
+      default:
+        break;
+    };
+  }
+}
+
+void DisplayText(PANEL *main_panel) {
+  // 1. Check and start color support
+  if (!has_colors()) {
+    endwin();
+    printf("Terminal does not support colors.\n");
+    return;
+  }
+  start_color();
+
+  // 2. Define a color pair: (pair_id, foreground, background)
+  init_pair(1, COLOR_WHITE, COLOR_BLUE);
+
+  // 4. Apply the color pair to the entire window background
+  refresh();
+  bkgd(COLOR_PAIR(1));
+
+  // Add a border and text (they will inherit the window's colors)
+  main_loop(main_panel);
+
+  //WARN: everything below this line never happens
   getch();
   curs_set(0);
-  delwin(win);
+  delwin(log_win);
+  delwin(stdscr);
   endwin();
 }

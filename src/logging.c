@@ -3,9 +3,18 @@
 #include <time.h>
 #include <errno.h>
 #include <string.h>
-#include "../lib/logging.h"
+#include <logging.h>
+#include <panel.h>
+#include <pthread.h>
 
 extern unsigned char verbosity;
+extern WINDOW *log_win;
+
+static pthread_mutex_t log_mtx = PTHREAD_MUTEX_INITIALIZER; // so only one thread tries to print log messages at a time
+
+void set_log_win(WINDOW *w) {
+  log_win = w;
+}
 
 void format_curr_time(char* buff, size_t buff_size) {
   time_t now = time(NULL);
@@ -25,9 +34,8 @@ void logft(unsigned char level, char* log_format, ...) {
     return;
   }
 
-  FILE *term_out = stderr; // where to output the error messages
   //FILE *file_out = NULL; // TODO: log file?
-  
+
   va_list args;
   va_start(args, log_format); // get all the arguments in the ... fields
 
@@ -39,7 +47,6 @@ void logft(unsigned char level, char* log_format, ...) {
   switch (level) {
     case ALWAYS:
       level_str = "[LOG]  ";
-      term_out = stdout;
       break;
     case ERROR:
       level_str = "[ERROR]";
@@ -49,17 +56,26 @@ void logft(unsigned char level, char* log_format, ...) {
       break;
     case INFO:
       level_str = "[INFO] ";
-      term_out = stdout;
       break;
     default:
       fprintf(stderr, "Unknown warning level of %d when logging. Log was:\n", level);
       vfprintf(stderr, log_format, args);
   }
 
-  // print the log
-  fprintf(term_out, "%s %s ", time_str, level_str);
-  vfprintf(term_out, log_format, args);
-  fprintf(term_out, "\n");
+  // print the log to stdout/stderr
+  // fprintf(term_out, "%s %s ", time_str, level_str);
+  // vfprintf(term_out, log_format, args);
+  // fprintf(term_out, "\n");
+
+  pthread_mutex_lock(&log_mtx); // lock the mutex so other threads don't write at the same time
+  if (log_win != NULL) {
+    wprintw(log_win, "%s %s ", time_str, level_str);
+    vw_printw(log_win, log_format, args);
+    wprintw(log_win, "\n");
+    update_panels();
+    doupdate();
+  }
+  pthread_mutex_unlock(&log_mtx);
 }
 
 // essentially a perror wrapper
@@ -70,7 +86,14 @@ void logperrf(char* log_format, ...) {
   va_list args;
   va_start(args, log_format);
 
-  fprintf(stderr, "%s [ERROR] ", time_str);
-  vfprintf(stderr, log_format, args);
-  fprintf(stderr, ": %s\n", strerror(errno));
+
+  pthread_mutex_lock(&log_mtx);
+
+  wprintw(log_win, "%s [ERROR] ", time_str);
+  vw_printw(log_win, log_format, args);
+  wprintw(log_win, ": %s\n", strerror(errno));
+  update_panels();
+  doupdate();
+
+  pthread_mutex_unlock(&log_mtx);
 }

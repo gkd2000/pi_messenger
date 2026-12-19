@@ -10,8 +10,13 @@
 #include <signal.h>
 #include <logging.h>
 #include <networking.h>
+#include <ncurses.h>
+#include <panel.h>
+#include <time.h>
 
 unsigned int verbosity = WARN; // global variable so logging.c can see it and decide what messages to print. set by a flag
+WINDOW *log_win = NULL; // the window we should print log messages to
+PANEL *log_panel = NULL; // panel to change its visibility
 char *other_pi_ts_name = NULL; // the tailscale name for the other pi, so we know who to send to. set by a flag
 char *last_message_received = NULL; // will have size MAX_MESSAGE_LENGTH
 char last_message_sent[MAX_MESSAGE_LENGTH];
@@ -23,7 +28,6 @@ static bool should_stop = false;
 int wrangle_flags(int argc, char* argv[], char **iname, int *pn, int* protocol) {
   char *flags = "i:h:v";
   int opt;
-  int pn_int; // Declared here so that C does not complain about declaration of variable as first expression in a case
 
   // set defaults; the required flags are set to garbage data
   *iname = NULL;
@@ -70,35 +74,23 @@ void *sigint_thread(void *arg) {
   return NULL;
 }
 
-void send_message_loop () {
-  unsigned int i = 0;
-  while (true) {
-    char buff[1024];
-    printf("enter a message to send: ");
-    fgets(buff, sizeof(buff), stdin);
-
-    printf("entered: %s", buff);
-    printf("sending...\n");
-
-    const size_t input_len = strlen(buff);
-    message_t *m = malloc(sizeof(message_t) + input_len * sizeof(char));
-
-    m->id = i;
-    m->len = input_len;
-    memcpy(m->data, buff, input_len);
-
-    send_message(other_pi_ts_name, DEFAULT_PORT, m); // WARN: default port hardcoded in
-
-    free(m);
-    i++;
-    sleep(1);
-  }
-}
-
 int main (int argc, char *argv[]) {
   char *interface_name;
   int port_num;
-  int protocol; // will be set to IPv4, but could add IPv6 support at some point
+  int protocol; // will be set to IPv4, but could add IPv6 support at some pointa
+
+  initscr();
+  PANEL *main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
+  log_win = newwin(LINES / 2, COLS, 0, 0); // set the log window
+  scrollok(log_win, TRUE); // allow scrolling if text overflows
+  PANEL *log_panel = new_panel(log_win);
+  set_log_win(log_win); // print logs to the log window
+  update_panels();
+  doupdate();
+  cbreak();
+  echo();
+  keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
+  curs_set(1);
 
   // parse the flags
   if (wrangle_flags(argc, argv, &interface_name, &port_num, &protocol) == -1) {
@@ -144,10 +136,32 @@ int main (int argc, char *argv[]) {
   sigdelset(&set, SIGINT);
   pthread_sigmask(SIG_SETMASK, &set, NULL); // now we want to see SIGINT again
 
-  DisplayText(); // start the ncurses screen
+  struct timespec ts;
+  ts.tv_sec = 0;
+  ts.tv_nsec = 10000000;
+  nanosleep(&ts, NULL); // sleep for 10ms
+  wprintw(log_win, "Press any key to continue..."); // just for testing purposes
+  update_panels();
+  doupdate();
 
-  sleep(1);
-  send_message_loop(); // for testing purposes for now
+  noecho();
+  getch();
+  echo();
+  wprintw(log_win, "\n"); // just for testing purposes
+  update_panels();
+  doupdate();
+  curs_set(0);
+
+  clear();
+  update_panels();
+  doupdate();
+
+  top_panel(main_panel); // make the main panel lie on the top of the panel stack
+  hide_panel(log_panel);
+  update_panels();
+  doupdate();
+
+  DisplayText(main_panel); // start the ncurses screen
  
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever

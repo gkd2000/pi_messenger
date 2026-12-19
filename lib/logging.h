@@ -1,11 +1,14 @@
 #ifndef LOGGING_H
 #define LOGGING_H
 
+#include <ncurses.h>
+
 #define ALWAYS 0
 #define ERROR 1
 #define WARN 2
 #define INFO 3
 
+void set_log_win(WINDOW *w);
 void logft(unsigned char level, char *log_format, ...);
 void logperrf(char *log_format, ...);
 

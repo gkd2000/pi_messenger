@@ -12,11 +12,13 @@
 #include <unistd.h>
 #include <assert.h>
 #include <pthread.h>
-#include "../lib/logging.h"
-#include "../lib/networking.h"
+#include <ncurses.h>
+#include <logging.h>
+#include <networking.h>
 
 extern char* other_pi_ts_name;
 extern char* last_message_received;
+extern WINDOW *log_win;
 
 const char* iptos(int af) {
   switch (af) {
@@ -281,7 +283,7 @@ void *accept_connections (void* arg) {
 
     //TODO: process the received message
 
-    // memset(m, 0, max_msg_sz); // not REALLY necessary i think
+    // memset(m, 0, max_msg_sz); // not really necessary i think
   }
 
   logft(ALWAYS, "`accept_connections_thread` is cleaning up quitting"); //WARN: this never happens
@@ -290,7 +292,7 @@ void *accept_connections (void* arg) {
 }
 
 
-int send_message(char *hostname, int port, message_t *m) {
+int deliver_message(char *hostname, int port, message_t *m) {
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
     logperrf("`socket` call failed when trying to send a message");
@@ -321,9 +323,12 @@ int send_message(char *hostname, int port, message_t *m) {
     return -1;
   } else if (*((size_t *)&bytes_sent) < m_sz) { // the casting...
     logft(WARN, "`send` call reports that not all of the message was sent");
+    // so long as our messages have a max length of MAX_MESSAGE_LENGTH, enforced by our buffers, this case should never
+    // happen. TCP guarantees all bytes are transmitted or none are.
+    // return ??;
   }
 
-  logft(LOG, "successfully sent the entire message");
+  logft(INFO, "successfully sent the entire message");
 
   return 0;
 }
