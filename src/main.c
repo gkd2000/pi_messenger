@@ -101,52 +101,54 @@ void send_message_loop () {
 }
 
 int main (int argc, char *argv[]) {
-  char *interface_name;
-  int port_num;
-  int protocol; // will be set to IPv4, but could add IPv6 support at some point
 
-  if (wrangle_options(argc, argv, &interface_name, &port_num, &protocol) == -1) {
-    return -1;
-  }
+  DisplayText("hello, world!");
+  // char *interface_name;
+  // int port_num;
+  // int protocol; // will be set to IPv4, but could add IPv6 support at some point
 
-  logft(INFO, "program started and flags parsed");
-  logft(INFO, "(flags) interface name: %s, protocol: %s, port number: %d", interface_name, iptos(protocol), port_num);
+  // if (wrangle_options(argc, argv, &interface_name, &port_num, &protocol) == -1) {
+  //   return -1;
+  // }
 
-  int listening_sock_fd = init_listening_socket(interface_name, port_num);
-  if (listening_sock_fd == -1) {
-    logft(ERROR, "failed to intialize the socket. Giving up...");
-    return -1;
-  }
+  // logft(INFO, "program started and flags parsed");
+  // logft(INFO, "(flags) interface name: %s, protocol: %s, port number: %d", interface_name, iptos(protocol), port_num);
 
-  logft(INFO, "listening socket file descriptor: %d", listening_sock_fd);
-  listen(listening_sock_fd, 1); // only 1 other pi will connect to the pi on this port
+  // int listening_sock_fd = init_listening_socket(interface_name, port_num);
+  // if (listening_sock_fd == -1) {
+  //   logft(ERROR, "failed to intialize the socket. Giving up...");
+  //   return -1;
+  // }
+
+  // logft(INFO, "listening socket file descriptor: %d", listening_sock_fd);
+  // listen(listening_sock_fd, 1); // only 1 other pi will connect to the pi on this port
   
-  sigset_t set;
-  sigemptyset(&set);
-  sigaddset(&set, SIGINT);
-  // when Ctrl+C is pressed, other threads won't respond; they inhert the behavior set here
-  pthread_sigmask(SIG_BLOCK, &set, NULL);
+  // sigset_t set;
+  // sigemptyset(&set);
+  // sigaddset(&set, SIGINT);
+  // // when Ctrl+C is pressed, other threads won't respond; they inhert the behavior set here
+  // pthread_sigmask(SIG_BLOCK, &set, NULL);
 
-  pthread_t accept_connections_tid;
+  // pthread_t accept_connections_tid;
 
-  logft(INFO, "creating new thread to accept incoming connections on the socket...");
-  if (pthread_create(&accept_connections_tid, NULL, accept_connections, &listening_sock_fd) != 0) {
-    logperrf("`pthread_create` call failed");
-    return -1;
-  }
+  // logft(INFO, "creating new thread to accept incoming connections on the socket...");
+  // if (pthread_create(&accept_connections_tid, NULL, accept_connections, &listening_sock_fd) != 0) {
+  //   logperrf("`pthread_create` call failed");
+  //   return -1;
+  // }
 
-  sigdelset(&set, SIGINT);
-  pthread_sigmask(SIG_SETMASK, &set, NULL); // now we want to see SIGINT again
+  // sigdelset(&set, SIGINT);
+  // pthread_sigmask(SIG_SETMASK, &set, NULL); // now we want to see SIGINT again
 
-  sleep(1);
-  send_message_loop(); // for testing purposes for now
+  // sleep(1);
+  // send_message_loop(); // for testing purposes for now
  
-  // pthread_join blocks until the thread terminates
-  // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
-  // code comes after this
-  pthread_join(accept_connections_tid, NULL);
+  // // pthread_join blocks until the thread terminates
+  // // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
+  // // code comes after this
+  // pthread_join(accept_connections_tid, NULL);
 
-  logft(INFO, "cleaning up");
-  close(listening_sock_fd);
+  // logft(INFO, "cleaning up");
+  // close(listening_sock_fd);
   return 0;
 }

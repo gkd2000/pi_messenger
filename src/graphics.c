@@ -39,10 +39,9 @@ void DisplayText(char *str) {
   bkgd(COLOR_PAIR(1));
   refresh();
   attron(COLOR_PAIR(1));
-  char *msg = "hello bonzo <3";
-  int msgLen = strlen(msg);
+  int msgLen = strlen(str);
   attron(A_BOLD);
-  mvprintw(y / 2, (x - msgLen) / 2, "%s", msg);
+  mvprintw(y / 2, (x - msgLen) / 2, "%s", str);
   // printw("Try resizing your window(if possible) and then run this program again");
   attroff(COLOR_PAIR(1));
   attroff(A_BOLD);
