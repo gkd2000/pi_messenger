@@ -28,6 +28,9 @@ void send_message(WINDOW *m_win, char *hostname, int port, message_t *m) {
   wprintw(m_win, "Message failed to send. Check the log for info.");
   wrefresh(m_win);
 
+  noecho(); getch(); echo();
+  curs_set(0);
+
   // TODO: what do we do in this case?
 }
 
@@ -82,7 +85,9 @@ void send_message_state(WINDOW *msg_win, PANEL *msg_panel) {
   msg->len = msg_len;
   memcpy(msg->data, msg_buf, msg->len);
 
-  send_message(msg_win, other_pi_ts_name, DEFAULT_PORT, msg); // WARN: default port hardcoded in, but this is probably ideal
+  // WARN: default port hardcoded in, but this is probably ideal
+  // even better would be to use make the deliver_message function not take in these parameters in the first place
+  send_message(msg_win, other_pi_ts_name, DEFAULT_PORT, msg);
   free(msg);
 
   wclear(msg_win);
