@@ -83,7 +83,7 @@ int main (int argc, char *argv[]) {
   PANEL *main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
   log_win = newwin(LINES / 2, COLS, 0, 0); // set the log window
   scrollok(log_win, TRUE); // allow scrolling if text overflows
-  PANEL *log_panel = new_panel(log_win);
+  log_panel = new_panel(log_win);
   set_log_win(log_win); // print logs to the log window
   update_panels();
   doupdate();
@@ -158,6 +158,9 @@ int main (int argc, char *argv[]) {
 
   top_panel(main_panel); // make the main panel lie on the top of the panel stack
   hide_panel(log_panel);
+  update_panels();
+  doupdate();
+
   update_panels();
   doupdate();
 

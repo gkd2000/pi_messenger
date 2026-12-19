@@ -25,7 +25,7 @@ void send_message(WINDOW *m_win, char *hostname, int port, message_t *m) {
     curs_set(0);
     return;
   }
-  wprintw(m_win, "Message failed to send.");
+  wprintw(m_win, "Message failed to send. Check the log for info.");
   wrefresh(m_win);
 
   // TODO: what do we do in this case?
@@ -107,14 +107,14 @@ void main_loop(PANEL *main_panel) {
     switch (c) {
       case 'l':
         show_panel(log_panel);
-        top_panel(log_panel);
+        logft(INFO, "show `log_panel`");
         update_panels(); doupdate();
-        char c = getch();
-        while (c /= 'l') { // press 'l' again to close the log panel
-          c = getchar();
+        char c2 = getch();
+        while (c2 /= 'l') { // press 'l' again to close the log panel
+          c2 = getchar();
         }
         hide_panel(log_panel);
-        top_panel(msg_panel);
+        logft(INFO, "hide `log_panel`");
         update_panels(); doupdate();
         break;
       case ' ':

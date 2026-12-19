@@ -58,6 +58,7 @@ void logft(unsigned char level, char* log_format, ...) {
       level_str = "[INFO] ";
       break;
     default:
+      // BUG:this will corrupt the hell out of the ncurses window if it ever happens
       fprintf(stderr, "Unknown warning level of %d when logging. Log was:\n", level);
       vfprintf(stderr, log_format, args);
   }
@@ -68,13 +69,10 @@ void logft(unsigned char level, char* log_format, ...) {
   // fprintf(term_out, "\n");
 
   pthread_mutex_lock(&log_mtx); // lock the mutex so other threads don't write at the same time
-  if (log_win != NULL) {
-    wprintw(log_win, "%s %s ", time_str, level_str);
-    vw_printw(log_win, log_format, args);
-    wprintw(log_win, "\n");
-    update_panels();
-    doupdate();
-  }
+  wprintw(log_win, "%s %s ", time_str, level_str);
+  vw_printw(log_win, log_format, args);
+  wprintw(log_win, "\n");
+  // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway
   pthread_mutex_unlock(&log_mtx);
 }
 
@@ -88,12 +86,9 @@ void logperrf(char* log_format, ...) {
 
 
   pthread_mutex_lock(&log_mtx);
-
   wprintw(log_win, "%s [ERROR] ", time_str);
   vw_printw(log_win, log_format, args);
   wprintw(log_win, ": %s\n", strerror(errno));
-  update_panels();
-  doupdate();
-
+  // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway
   pthread_mutex_unlock(&log_mtx);
 }
