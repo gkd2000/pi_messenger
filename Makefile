@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra
 TARGET = bin/main # Final goal is to compile main
 SRCS = src/main.c src/graphics.c src/logging.c src/networking.c # Source files with code
 OBJS = $(patsubst src/%.c, obj/%.o, $(SRCS)) # Object files (replace .c extension with .o and put them in obj)
-LDLIBS = -lncurses
+LDLIBS = -lncurses -lpanel
 
 # Running 'make all' rebuilds TARGET
 all: $(TARGET)
