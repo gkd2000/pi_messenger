@@ -112,14 +112,12 @@ void main_loop(PANEL *main_panel) {
     switch (c) {
       case 'l':
         show_panel(log_panel);
-        logft(INFO, "show `log_panel`");
         update_panels(); doupdate();
         char c2 = getch();
-        while (c2 /= 'l') { // press 'l' again to close the log panel
+        while (c2 /= 'l') { //BUG: this doesn't work (press 'l' again to close the log panel)
           c2 = getchar();
         }
         hide_panel(log_panel);
-        logft(INFO, "hide `log_panel`");
         update_panels(); doupdate();
         break;
       case ' ':
