@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <assert.h>
 #include <pthread.h>
+#include <ncurses.h>
 #include <logging.h>
 #include <networking.h>
 
@@ -89,8 +90,9 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   memset(&hints, 0, sizeof(hints));
   hints.ai_family = fam;
 
-  if (getaddrinfo(name, NULL, &hints, &res) != 0) {
-    logperrf("`getaddrinfo` call failed");
+  int err_cd;
+  if ((err_cd = getaddrinfo(name, NULL, &hints, &res)) != 0) {
+    logft(ERROR, "`getaddrinfo` call failed: %s", gai_strerror(err_cd));
     return -1;
   }
 
@@ -162,7 +164,7 @@ int init_listening_socket(char *iname, int port) {
   char buff[buff_size]; // for printing socket info
 
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // SOCK_STREAM = TCP
-  if (sock_fd == -Welcome! Press space to start sending a message :) 1) {
+  if (sock_fd == -1) {
     logperrf("`socket` call failed");
     return -1;
   }
