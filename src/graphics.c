@@ -49,6 +49,7 @@ void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
 
   // Set up a window that takes up the bottom half of the screen, for message input
   WINDOW *ui_win = newwin(LINES / 2, COLS, LINES / 2, 0);
+  keypad(ui_win, TRUE);
   PANEL *ui_panel = new_panel(ui_win);
 
   // Display a generic message
@@ -173,7 +174,7 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
 // answered "N" to the "send message?" prompt. Assumes the panel is already displayed
 static void reset_prompt_window(WINDOW *prompt_win) {
   werase(prompt_win);
-  mvwprintw(prompt_win, 1, 0, "Start typing your message: ");
+  mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
   update_panels();
   doupdate();
 }
