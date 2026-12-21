@@ -1,6 +1,6 @@
 CC = gcc
 AR = ar
-CFLAGS = -Wall -Wextra -g
+CFLAGS = -g -O -Wall -Wextra -fno-omit-frame-pointer
 
 # Path to header files
 INC_PATH = -Ilib

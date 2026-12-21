@@ -51,7 +51,7 @@ int Sockaddr_Info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) 
   return 0;
 }
 
-int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
+static int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   struct addrinfo hints, *res;
 
   size_t log_buff_sz = 128;
@@ -60,8 +60,9 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   memset(&hints, 0, sizeof(hints));
   hints.ai_family = fam;
 
-  if (getaddrinfo(name, NULL, &hints, &res) != 0) {
-    logperrf("`getaddrinfo` call failed");
+  int err_cd;
+  if ((err_cd = getaddrinfo(name, NULL, &hints, &res)) != 0) {
+    logft(ERROR, "`getaddrinfo` call failed: %s", gai_strerror(err_cd));
     return -1;
   }
 
@@ -78,16 +79,16 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   if (res->ai_family == AF_INET) {
     struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
-    free(res);
+    freeaddrinfo(res);
     return 0;
   } else if (res->ai_family == AF_INET6) {
     struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
-    free(res);
+    freeaddrinfo(res);
     return 0;
   } else {
     logft(ERROR, "`dns_resolve` got an address with an unsupported family type (neither ipv4 nor ipv6)");
-    free(res);
+    freeaddrinfo(res);
     return -1;
   }
 }

@@ -11,10 +11,21 @@
 #define NEW_USER_INPUT 1
 #define NO_USER_INPUT  0
 
+/* Structure definitions */
+typedef struct {
+  WINDOW *frame;
+  PANEL *pan;
+  WINDOW *pad;
+  int log_lines; // has the same meaning as pad_h would, the height of the actual pad
+  int pad_w;
+  int log_h; // the height of the bad inside of the frame window
+  int frame_h;
+  int frame_w;
+} LOGWINDOW;
+
 /* Function signatures */
-void Setup_Graphics(WINDOW **log_win, PANEL **log_panel);
-void Start_Graphics(WINDOW *log_win, PANEL *log_panel);
-void Cleanup_Graphics(WINDOW *log_win, WINDOW *ui_win, PANEL *log_panel,
-                      PANEL *ui_panel);
+void Setup_Graphics(LOGWINDOW *log);
+void Start_Graphics(LOGWINDOW *log);
+void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
 
 #endif

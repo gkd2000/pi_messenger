@@ -17,8 +17,11 @@
 #define WARN 2
 #define INFO 3
 
-/* Function signatures */
-void set_log_win(WINDOW *w);
+#define LOG_SCROLLBACK 30
+
+int get_lines_printed();
+void init_log_win(WINDOW *w);
+void change_log_win(WINDOW *w);
 void logft(unsigned char level, char *log_format, ...);
 void logperrf(char *log_format, ...);
 
