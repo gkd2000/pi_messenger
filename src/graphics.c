@@ -27,9 +27,6 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
 static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 
-// Stub. should maybe go in a common library function
-void log_window_setup(){;}
-
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
 void Setup_Graphics(WINDOW **log_win, PANEL **log_panel) {
@@ -128,6 +125,8 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   // Turn the message text into a message_t struct
   const size_t msg_len = strlen(msg_text);
   logft(INFO, "allocating memory for a message of length %d", msg_len);
+  update_panels();
+  doupdate();
   // Get a newline in there
   wprintw(m_win, "\n");
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
@@ -250,6 +249,9 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   return NO_USER_INPUT;
 }
 
+// FIX: because i am collecting charaters with wgetch() to allow the user to escape
+// at any time, backspace does not work. Either handle that on its own or see about
+// using forms, which may or may not be well-suited but does also handle arrow keys
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
   int cur_sz = 0;
   char c;
