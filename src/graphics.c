@@ -78,8 +78,13 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
     if (c == ' ') {
       show_prompt_window(ui_win, ui_panel);
       ui_received = get_user_msg(ui_win, input_msg, sizeof(input_msg));
-      build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
-      show_msg_display(Displayed_Msg, ui_panel, log_panel);
+      if (ui_received == NO_USER_INPUT) {
+        // Exit from message prompt
+        show_msg_display(Displayed_Msg, ui_panel, log_panel);
+      } else {
+        build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
+        show_msg_display(Displayed_Msg, ui_panel, log_panel);
+      }
     } else if (c == 'l' || c == 'L') {
       logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log_panel)
                    : show_log_window(log_panel);
@@ -182,7 +187,6 @@ static void reset_prompt_window(WINDOW *prompt_win) {
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
   char candidate_msg[MAX_MESSAGE_LENGTH];
-  int ret_val = NO_USER_INPUT;
   wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
 
   while (candidate_msg[0] != KEY_ESC) {
@@ -192,15 +196,14 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
     confirm_char = wgetch(prompt_win);
     if (confirm_char == 'y' || confirm_char == 'Y') {
       strncpy (msg, candidate_msg, max_msg_sz);
-      ret_val = NEW_USER_INPUT;
-      break;
+      return NEW_USER_INPUT;
     } else if (confirm_char == 'n' || confirm_char == 'N') {
       reset_prompt_window(prompt_win);
       wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
     } else if (confirm_char == KEY_ESC) {
-      break;
+      return NO_USER_INPUT;
     }
   }
 
-  return ret_val;
+  return NO_USER_INPUT;
 }
