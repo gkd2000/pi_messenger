@@ -147,6 +147,7 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
   char *instructions2 = "Press 'q' to quit";
   erase();
   // refresh();
+  noecho();
   curs_set(0);
   bkgd(COLOR_PAIR(1));
   hide_panel(ui_panel);
@@ -189,17 +190,12 @@ static void reset_prompt_window(WINDOW *prompt_win) {
 
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
-  char first_letter;
-  char tail_msg[MAX_MESSAGE_LENGTH - 1];
   char candidate_msg[MAX_MESSAGE_LENGTH];
 
   // Listen for a single character so that the user may escape out of the prompt
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
-  while ((first_letter = wgetch(prompt_win)) != KEY_ESC) {
-    wgetnstr(prompt_win, tail_msg, sizeof(tail_msg) - 1);
-    candidate_msg[0] = first_letter;
-    strncpy(candidate_msg + 1, tail_msg, sizeof(tail_msg));
+  while (collect_chars(prompt_win, candidate_msg) != KEY_ESC) {
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
     update_panels();
     doupdate();
@@ -227,4 +223,21 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   }
 
   return NO_USER_INPUT;
+}
+
+static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
+  int cur_sz = 0;
+  char c;
+  while ((c = wgetch(ui_window)) != KEY_ESC && c != '\n' && cur_sz < msg_buf_sz) {
+    msg_buf[cur_sz++] = c;
+  }
+
+  if (cur_sz == msg_buf_sz) {
+    msg_buf[msg_buf_sz - 1] = '\0';
+  } else {
+    msg_buf[cur_sz] = '\0';
+  }
+
+  // Return the last character read
+  return c;
 }
