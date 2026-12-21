@@ -143,19 +143,22 @@ static void show_log_window(PANEL *log_panel) {
 }
 
 static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
+  char *instructions1 = "Press 'l' to hide/show logs";
+  char *instructions2 = "Press 'q' to quit";
   erase();
-  refresh();
+  // refresh();
   curs_set(0);
   bkgd(COLOR_PAIR(1));
   hide_panel(ui_panel);
   hide_panel(log_panel);
-  update_panels();
-  doupdate();
 
   mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, msg);
+  mvprintw(LINES - 2, 0, instructions1);
+  mvprintw(LINES, 0, instructions2);
 
   // Refresh stdscr
-  refresh();
+  update_panels();
+  doupdate();
 }
 
 // Shows the ui_panel for user input and moves the existing message up so it is
@@ -193,7 +196,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   // Listen for a single character so that the user may escape out of the prompt
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
-  while ((first_letter = getch()) != KEY_ESC) {
+  while ((first_letter = wgetch(prompt_win)) != KEY_ESC) {
     wgetnstr(prompt_win, tail_msg, sizeof(tail_msg) - 2);
     candidate_msg[0] = first_letter;
     strncpy(candidate_msg + 1, tail_msg, sizeof(tail_msg));
