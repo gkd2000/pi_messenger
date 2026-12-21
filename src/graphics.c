@@ -164,7 +164,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
 static void show_log_window(PANEL *log_panel) {
   // Move the message down so that it is still visible and centered in stdscr
   erase();
-  mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, Displayed_Msg);
+  mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
   // Show the log panel
   show_panel(log_panel);
@@ -182,9 +182,9 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
   hide_panel(ui_panel);
   hide_panel(log_panel);
 
-  mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, msg);
-  mvprintw(LINES - 2, 0, instructions1);
-  mvprintw(LINES - 1, 0, instructions2);
+  mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, "%s", msg);
+  mvprintw(LINES - 2, 0, "%s", instructions1);
+  mvprintw(LINES - 1, 0, "%s", instructions2);
 
   // Refresh stdscr
   update_panels();
@@ -201,7 +201,7 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
 
   // Move the message up so that it is still visible and centered in stdscr
   erase();
-  mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, Displayed_Msg);
+  mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
   reset_prompt_window(prompt_win);
   show_panel(ui_panel);
