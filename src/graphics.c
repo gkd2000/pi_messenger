@@ -24,6 +24,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
 static void show_log_window(PANEL *log_panel);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
 static void reset_prompt_window(WINDOW *prompt_win);
+static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 
 // Stub. should maybe go in a common library function
 void log_window_setup(){;}
