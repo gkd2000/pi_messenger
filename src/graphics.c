@@ -154,7 +154,7 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
 
   mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, msg);
   mvprintw(LINES - 2, 0, instructions1);
-  mvprintw(LINES, 0, instructions2);
+  mvprintw(LINES - 1, 0, instructions2);
 
   // Refresh stdscr
   update_panels();
@@ -197,21 +197,27 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
   while ((first_letter = wgetch(prompt_win)) != KEY_ESC) {
-    wgetnstr(prompt_win, tail_msg, sizeof(tail_msg) - 2);
+    wgetnstr(prompt_win, tail_msg, sizeof(tail_msg) - 1);
     candidate_msg[0] = first_letter;
     strncpy(candidate_msg + 1, tail_msg, sizeof(tail_msg));
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
-    refresh();
-    wrefresh(prompt_win);
+    update_panels();
+    doupdate();
     confirm_char = wgetch(prompt_win);
-    if (confirm_char == 'y' || confirm_char == 'Y') {
-      strncpy (msg, candidate_msg, max_msg_sz);
-      return NEW_USER_INPUT;
-    } else if (confirm_char == 'n' || confirm_char == 'N') {
-      reset_prompt_window(prompt_win);
-      wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
-    } else if (confirm_char == KEY_ESC) {
-      return NO_USER_INPUT;
+    while(true) {
+      if (confirm_char == 'y' || confirm_char == 'Y') {
+        strncpy (msg, candidate_msg, max_msg_sz);
+        return NEW_USER_INPUT;
+      } else if (confirm_char == 'n' || confirm_char == 'N') {
+        reset_prompt_window(prompt_win);
+        break; // break out of confirmation loop (inner while only)
+      } else if (confirm_char == KEY_ESC) {
+        return NO_USER_INPUT;
+      } else {
+        wprintw(prompt_win, "Please enter y or n: ");
+        update_panels();
+        doupdate();
+      }
     }
   }
 
