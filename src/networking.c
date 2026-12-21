@@ -293,7 +293,7 @@ void *accept_connections (void* arg) {
 
 int deliver_message(char *hostname, int port, message_t *m) {
   FILE *log_file = fopen("log.txt", "a");
-  fprintf(log_file, "deliver_messages\n");
+  fprintf(log_file, "deliver_message\n");
   fflush(log_file);
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
