@@ -186,10 +186,17 @@ static void reset_prompt_window(WINDOW *prompt_win) {
 
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
+  char first_letter;
+  char tail_msg[MAX_MESSAGE_LENGTH - 1];
   char candidate_msg[MAX_MESSAGE_LENGTH];
-  wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
 
-  while (candidate_msg[0] != KEY_ESC) {
+  // Listen for a single character so that the user may escape out of the prompt
+  // without pressing enter, which is not intuitive. Stitch the actual input string
+  // back together, if one was given.
+  while ((first_letter = getch()) != KEY_ESC) {
+    wgetnstr(prompt_win, tail_msg, sizeof(tail_msg) - 2);
+    candidate_msg[0] = first_letter;
+    strncpy(candidate_msg + 1, tail_msg, sizeof(tail_msg));
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
     refresh();
     wrefresh(prompt_win);
