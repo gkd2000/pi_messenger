@@ -229,8 +229,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
     wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
     update_panels();
     doupdate();
-    confirm_char = wgetch(prompt_win);
-    while (confirm_char != 'y' && confirm_char != 'Y' &&
+    while ((confirm_char = wgetch(prompt_win)) != 'y' && confirm_char != 'Y' &&
            confirm_char != 'n' && confirm_char != 'N' &&
            confirm_char != KEY_ESC) {
       wprintw(prompt_win, "\nPlease enter y or n: ");
