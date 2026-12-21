@@ -83,7 +83,7 @@ int main (int argc, char *argv[]) {
   if (wrangle_flags(argc, argv, &interface_name, &port_num, &protocol) == -1) {
     return -1;
   }
-  FILE *logFile = fopen("/Users/gracedavis/Desktop/pi_messenger/log.txt", "w");
+  FILE *logFile = fopen("log.txt", "w");
   fprintf(logFile, "flags wrangled\n");
 
   initscr();
@@ -172,10 +172,8 @@ int main (int argc, char *argv[]) {
 
   update_panels();
   doupdate();
-  getch();
 
   Start_Graphics(log_win, log_panel); // start the ncurses screen
-  getch();
  
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever

@@ -51,7 +51,7 @@ void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
   PANEL *ui_panel = new_panel(ui_win);
 
   // Display a generic message
-  char *displayed_msg = "Welcome! Press space key to start sending a message :)\nMessages you receive will appear here";
+  char *displayed_msg = "Welcome! Press space key to start sending a message :)\n";
   show_msg_display(displayed_msg, ui_panel, log_panel);
   strncpy (Displayed_Msg, displayed_msg, strlen(displayed_msg));
 
@@ -166,18 +166,24 @@ static void reset_prompt_window(WINDOW *prompt_win) {
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
   char candidate_msg[MAX_MESSAGE_LENGTH];
+  int ret_val = NO_USER_INPUT;
+  wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
 
-  while((confirm_char = wgetch(prompt_win)) != KEY_ESC) {
-    wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
+  while (candidate_msg[0] != KEY_ESC) {
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
     refresh();
     wrefresh(prompt_win);
     if (confirm_char == 'y' || confirm_char == 'Y') {
       strncpy (msg, candidate_msg, max_msg_sz);
-      return NEW_USER_INPUT;
+      ret_val = NEW_USER_INPUT;
+      break;
     } else if (confirm_char == 'n' || confirm_char == 'N') {
       reset_prompt_window(prompt_win);
+      wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
+    } else if (confirm_char == KEY_ESC) {
+      break;
     }
   }
-  return NO_USER_INPUT;
+
+  return ret_val;
 }
