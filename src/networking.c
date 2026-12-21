@@ -109,19 +109,18 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   if (res->ai_family == AF_INET) {
     struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv4, sizeof(*ipv4));
-    free(res);
+    freeaddrinfo(res);
     return 0;
   } else if (res->ai_family == AF_INET6) {
     struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)res->ai_addr;
     memcpy(out, (struct sockaddr *)ipv6, sizeof(*ipv6));
-    free(res);
+    freeaddrinfo(res);
     return 0;
   } else {
     logft(ERROR, "`dns_resolve` got an address with an unsupported family type (neither ipv4 nor ipv6)");
-    free(res);
+    freeaddrinfo(res);
     return -1;
   }
-  free(res);
 }
 
 // This function looks up the interface with whatever name is supplied and grabs the first associated IPv4 address
