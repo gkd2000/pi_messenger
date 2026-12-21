@@ -204,20 +204,25 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
     update_panels();
     doupdate();
     confirm_char = wgetch(prompt_win);
-    while(true) {
-      if (confirm_char == 'y' || confirm_char == 'Y') {
+    while (confirm_char != 'y' && confirm_char != 'Y' &&
+           confirm_char != 'n' && confirm_char != 'N' &&
+           confirm_char != KEY_ESC) {
+      wprintw(prompt_win, "\nPlease enter y or n: ");
+      update_panels();
+      doupdate();
+    }
+
+    switch(confirm_char) {
+      case 'y':
+      case 'Y':
         strncpy (msg, candidate_msg, max_msg_sz);
         return NEW_USER_INPUT;
-      } else if (confirm_char == 'n' || confirm_char == 'N') {
+      case 'n':
+      case 'N':
         reset_prompt_window(prompt_win);
-        break; // break out of confirmation loop (inner while only)
-      } else if (confirm_char == KEY_ESC) {
+        break;
+      case KEY_ESC:
         return NO_USER_INPUT;
-      } else {
-        wprintw(prompt_win, "Please enter y or n: ");
-        update_panels();
-        doupdate();
-      }
     }
   }
 
