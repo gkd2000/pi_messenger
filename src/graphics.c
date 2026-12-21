@@ -92,13 +92,16 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   FILE *log_file = fopen("log.txt", "a");
   fprintf(log_file, "build_and_send_message\n");
   const size_t msg_len = strlen(msg_text);
+  // Get a newline in there
+  wprintw(m_win, "\n");
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
   if (!msg) {
     // TODO: ask Vincent if we need this
     // logperrf("`malloc` call failed");
     // logft(ERROR, "abandoning message send");
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
-    wrefresh(m_win);
+    update_panels();
+    doupdate();
     fprintf(log_file, "malloc fail\n");
   }
   fprintf(log_file, "malloc success\n");
@@ -114,7 +117,8 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   }
   fflush(log_file);
 
-  wrefresh(m_win);
+  update_panels();
+  doupdate();
   noecho(); getch(); echo();
   curs_set(0);
   fclose(log_file);
@@ -151,13 +155,14 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
 // still visible
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
   // Prompt for message in new window
-  mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
+  // mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
   curs_set(1);
 
   // Move the message up so that it is still visible and centered in stdscr
   erase();
   mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, Displayed_Msg);
 
+  reset_prompt_window(prompt_win);
   show_panel(ui_panel);
   update_panels();
   doupdate();
@@ -168,8 +173,8 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
 static void reset_prompt_window(WINDOW *prompt_win) {
   werase(prompt_win);
   mvwprintw(prompt_win, 1, 0, "Start typing your message: ");
-  refresh();
-  wrefresh(prompt_win);
+  update_panels();
+  doupdate();
 }
 
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
