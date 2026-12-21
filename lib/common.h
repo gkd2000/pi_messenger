@@ -1,6 +1,6 @@
 /* Header file for library functions which are at the intersection of graphics and networking */
-#ifndef LIBCOMMON_H
-#define LIBCOMMON_H
+#ifndef COMMON_H
+#define COMMON_H
 
 /* Include libraries */
 #include <sys/socket.h>

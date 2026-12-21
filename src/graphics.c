@@ -6,7 +6,7 @@
 #include <graphics.h>
 // #include <networking.h>
 #include <logging.h>
-#include <libcommon.h>
+#include <common.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17

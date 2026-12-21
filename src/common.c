@@ -1,4 +1,4 @@
-#include <libcommon.h>
+#include <common.h>
 
 size_t get_message_size(message_t *m) {
   return (sizeof(*m) + m->len * sizeof(m->data[0]));

@@ -1,7 +1,7 @@
 #ifndef NETWORKING_H
 #define NETWORKING_H
 
-#include <libcommon.h>
+#include <common.h>
 
 #define DEFAULT_PORT 30030
 #define MAX_MESSAGE_LENGTH 1024
