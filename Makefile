@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -g -O -Wall -Wextra -fsanitize=address,undefined
+CFLAGS = -g -O -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer
 TARGET = bin/main # Final goal is to compile main
 SRCS = src/main.c src/graphics.c src/logging.c src/networking.c # Source files with code
 OBJS = $(patsubst src/%.c, obj/%.o, $(SRCS)) # Object files (replace .c extension with .o and put them in obj)

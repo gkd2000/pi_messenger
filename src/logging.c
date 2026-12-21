@@ -8,13 +8,24 @@
 #include <pthread.h>
 
 unsigned char verbosity = WARN; // default log level
-WINDOW *log_win = NULL;
+static WINDOW *log_win = NULL;
+static int lines_printed = 0;
+static bool printing_to_def_win = true;
 
 static const char *log_file_path = "log.txt"; // the log file
 static pthread_mutex_t log_mtx = PTHREAD_MUTEX_INITIALIZER; // so only one thread tries to print log messages at a time
 static char time_out[32]; // static buffer to write the time into when logging for simplicity
 
-void set_log_win(WINDOW *w) {
+int get_lines_printed() {
+  return lines_printed;
+}
+
+void init_log_win(WINDOW *w) {
+  log_win = w;
+}
+
+void change_log_win(WINDOW *w) {
+  printing_to_def_win = (w == log_win) ? true : false;
   log_win = w;
 }
 
@@ -90,6 +101,8 @@ void logft(unsigned char level, char* log_format, ...) {
   wprintw(log_win, "\n");
   // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway
 
+  if (printing_to_def_win) lines_printed += 1;
+
   // save to file
   log_to_file(time_str, level_str, log_format, args);
 
@@ -108,6 +121,8 @@ void logperrf(char* log_format, ...) {
   vw_printw(log_win, log_format, args);
   wprintw(log_win, ": %s\n", strerror(errno));
   // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway 
+
+  if (printing_to_def_win) lines_printed += 1;
 
   // save to file
   log_to_file(time_str, "[ERROR]", log_format, args);

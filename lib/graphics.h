@@ -17,7 +17,11 @@ typedef struct {
   WINDOW *frame;
   PANEL *pan;
   WINDOW *pad;
-  int scrollback;
+  int log_lines; // has the same meaning as pad_h would, the height of the actual pad
+  int pad_w;
+  int log_h; // the height of the bad inside of the frame window
+  int frame_h;
+  int frame_w;
 } LOGWINDOW;
 
 void Setup_Graphics(LOGWINDOW *log);

@@ -25,7 +25,8 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
 static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log);
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
-static void show_log_window(LOGWINDOW *log);
+static void show_log_window(int* scroll_top, LOGWINDOW *log);
+static void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
 static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
@@ -36,9 +37,14 @@ void Setup_Graphics(LOGWINDOW *log) {
   initscr();
   set_escdelay(25); // do not wait very long after an escape character before interpreting as a full sequence
   // main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
-  log->frame = newwin(LINES / 2, COLS, 0, 0); // set the log window frame
+  log->log_lines = LOG_SCROLLBACK;
+  log->frame_h = LINES/2;
+  log->frame_w = COLS;
+  log->frame = newwin(log->frame_h, log->frame_w, 0, 0); // set the log window frame
   log->pan = new_panel(log->frame);
-  log->pad = newpad(log->scrollback, COLS - 2);
+  log->pad_w = log->frame_w - 2;
+  log->log_h = log->frame_h - 2;
+  log->pad = newpad(log->log_lines, log->pad_w);
   scrollok(log->pad, TRUE);
   update_panels();
   doupdate();
@@ -97,10 +103,13 @@ void Start_Graphics(LOGWINDOW *log) {
 }
 
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
-  char c;
+  int c;
   char input_msg[MAX_MESSAGE_LENGTH];
   bool logs_visible = FALSE;
   int ui_received = NO_USER_INPUT;
+
+  // GENIUS: initialize a variable to keep track of the scroll state
+  int scroll_top = 0;
 
   while (true) {
     c = getch();
@@ -116,8 +125,10 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
       show_msg_display(Displayed_Msg, ui_panel, log);
     } else if (c == 'l' || c == 'L') {
       logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log)
-                   : show_log_window(log);
+                   : show_log_window(&scroll_top, log);
       logs_visible = !logs_visible;
+    } else if (logs_visible && (c == KEY_UP || c == KEY_DOWN)) {
+      scroll_log_window(c, &scroll_top, log);
     }
   }
   Cleanup_Graphics(ui_win, ui_panel, log);
@@ -160,17 +171,51 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   curs_set(0);
 }
 
-static void show_log_window(LOGWINDOW *log) {
+static void show_log_window(int* scroll_top, LOGWINDOW *log) {
   // Move the message down so that it is still visible and centered in stdscr
   erase();
   mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
+  // Compute scroll_top to show the most recent part of the log
+  int lp = get_lines_printed();
+  int min = log->log_lines < lp ? log->log_lines : lp;
+  *scroll_top = (lp < log->log_h) ? 0 : min - (log->log_h);
+
   // Show the log panel
   show_panel(log->pan);
   update_panels();
-  doupdate();
 
-  //TODO: arrow key scrolling for log here
+  // Show the pad
+  pnoutrefresh(
+    log->pad,
+    *scroll_top, 0, // pad top left
+    1, 1, // screen top left, gives a border
+    log->log_h, log->pad_w // screen bottom right
+  );
+
+  // show_panel(log->pan) NOTE: do we need this? it doesn't do anything right now
+  doupdate();
+}
+
+void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log) {
+  int lp = get_lines_printed();
+  int min = log->log_lines < lp ? log->log_lines : lp;
+  if (c == KEY_UP && *scroll_top > 0) {
+    *scroll_top -= 1;
+  } else if (c == KEY_DOWN && *scroll_top + log->log_h < min) {
+    *scroll_top += 1;
+  }
+
+  update_panels();
+
+  pnoutrefresh(
+    log->pad,
+    *scroll_top, 0, // pad top left
+    1, 1, // screen top left
+    log->log_h, log->pad_w // screen bottom right
+  );
+
+  doupdate();
 }
 
 static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {

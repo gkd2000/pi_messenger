@@ -84,13 +84,10 @@ int main (int argc, char *argv[]) {
   }
 
   // Set up graphics and logging in ncurses window
-  // PANEL *main_panel;a
-  WINDOW *log_frame;
-  PANEL *log_panel;
-  WINDOW *log_pad;
-  LOGWINDOW log = {log_frame, log_panel, log_pad, LOG_SCROLLBACK};
+  // struct to hold the log info; it is populated in the next function call
+  LOGWINDOW log = {NULL, NULL, NULL, 0, 0, 0, 0, 0};
   Setup_Graphics(&log);
-  set_log_win(log.pad); // print logs to the log window
+  init_log_win(log.pad);
 
   logft(ALWAYS, "program started and flags parsed");
   logft(ALWAYS, "interface name: %s", interface_name);
