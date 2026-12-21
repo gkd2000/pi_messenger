@@ -88,7 +88,7 @@ void Start_Graphics(LOGWINDOW *log) {
   // Display a generic message
   char *displayed_msg = "Welcome! Press space key to start sending a message :)\n";
   show_msg_display(displayed_msg, ui_panel, log);
-  strncpy (Displayed_Msg, displayed_msg, strlen(displayed_msg));
+  strncpy (Displayed_Msg, displayed_msg, sizeof(Displayed_Msg));
 
   graphics_loop(ui_win, ui_panel, log);
 }
