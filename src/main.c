@@ -145,6 +145,10 @@ int main (int argc, char *argv[]) {
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
   // code comes after this
   // pthread_join(accept_connections_tid, NULL);
+  // VINCENT: please check this. I removed the logging for "cleaning up" because when
+  // q is pressed, the graphics loop cleans up all the windows, including the logging one.
+  // We could either have logs just write to the file when the window is invalid, or we
+  // could clean up the windows here in main() instead of in graphics.
   pthread_kill(accept_connections_tid, SIGINT);
 
   // logft(INFO, "cleaning up");
