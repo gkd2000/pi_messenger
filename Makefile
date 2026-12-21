@@ -1,27 +1,63 @@
 CC = gcc
-CFLAGS = -Wall -Wextra
-TARGET = bin/main # Final goal is to compile main
-SRCS = src/main.c src/graphics.c src/logging.c src/networking.c # Source files with code
-OBJS = $(patsubst src/%.c, obj/%.o, $(SRCS)) # Object files (replace .c extension with .o and put them in obj)
+AR = ar
+CFLAGS = -Wall -Wextra -g
+
+# Path to header files
+INC_PATH = -Ilib
+
+# Output directory
+BUILD = build
+
+# Targets
+APP = $(BUILD)/main
+LIB_COMMON = $(BUILD)/libcommon.a
+LIB_LOGGING = $(BUILD)/llogging.a
+LIB_GRAPHICS = $(BUILD)/lgraphics.a
+LIB_NETWORKING = $(BUILD)/lnetworking.a
+
+# Libraries that we didn't write
 LDLIBS = -lncurses -lpanel
 
-# Running 'make all' rebuilds TARGET
-all: $(TARGET)
+all: $(APP)
 
-# TARGET depends on OBJS being present
-# Compile TARGET with specified flags and object files, using the libraries in LDLIBS
-$(TARGET): $(OBJS) | bin
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS) $(LDLIBS)
+# Link the final program
+$(APP) : $(BUILD)/main.o $(LIB_LOGGING) $(LIB_GRAPHICS) $(LIB_NETWORKING) $(LIB_COMMON)
+	$(CC) $(BUILD)/main.o $(LIB_LOGGING) $(LIB_GRAPHICS) $(LIB_NETWORKING) $(LIB_COMMON) $(LDLIBS) -o $@
 
-# Compile all the .o targets. They depend on the respective .c files
-obj/%.o: src/%.c | obj
-	$(CC) $(CFLAGS) -Ilib -c $< -o $@
+# Build static libraries
+$(LIB_COMMON): $(BUILD)/libcommon.o
+	$(AR) rcs $@ $^
 
-# Make the bin or obj directory if either doesn't exist
-bin obj:
-	mkdir -p $@
+$(LIB_LOGGING): $(BUILD)/logging.o
+	$(AR) rcs $@ $^
+
+$(LIB_NETWORKING): $(BUILD)/networking.o
+	$(AR) rcs $@ $^
+
+$(LIB_GRAPHICS): $(BUILD)/graphics.o
+	$(AR) rcs $@ $^
+
+# Build object files
+$(BUILD)/libcommon.o: src/libcommon.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INC_PATH) -c $< -o $@
+
+$(BUILD)/logging.o: src/logging.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INC_PATH) -c $< -o $@
+
+$(BUILD)/networking.o: src/networking.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INC_PATH) -c $< -o $@
+
+$(BUILD)/graphics.o: src/graphics.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INC_PATH) -c $< -o $@
+
+$(BUILD)/main.o: src/main.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INC_PATH) -c $< -o $@
+
+# Make the build directory
+$(BUILD):
+	mkdir -p $(BUILD)
 
 clean:
-	rm -f $(TARGET) obj/*
+	rm -f $(BUILD)
 
 .PHONY: all clean

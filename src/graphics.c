@@ -4,13 +4,13 @@
 #include <string.h>
 #include <panel.h>
 #include <graphics.h>
-#include <networking.h>
+// #include <networking.h>
 #include <logging.h>
+#include <libcommon.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
 #define DEFAULT_PORT 30030
-#define ERROR 1
 
 char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
 
