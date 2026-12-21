@@ -4,6 +4,7 @@
 #include <string.h>
 #include <panel.h>
 #include <graphics.h>
+#include <networking.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
@@ -13,12 +14,6 @@
 char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
 
 extern char *other_pi_ts_name;
-
-typedef struct __attribute__((packed)) message {
-  uint32_t id;
-  uint16_t len;
-  char data[];
-} message_t;
 
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
@@ -99,7 +94,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   if (!msg) {
     // TODO: ask Vincent if we need this
     // logperrf("`malloc` call failed");
-    logft(ERROR, "abandoning message send");
+    // logft(ERROR, "abandoning message send");
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
     wrefresh(m_win);
   }
@@ -108,7 +103,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
     // TODO: what do we do in this case?
-    printw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
+    wprintw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
   }
 
   wrefresh(m_win);
