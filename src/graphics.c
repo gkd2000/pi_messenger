@@ -173,6 +173,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
     refresh();
     wrefresh(prompt_win);
+    confirm_char = wgetch(prompt_win);
     if (confirm_char == 'y' || confirm_char == 'Y') {
       strncpy (msg, candidate_msg, max_msg_sz);
       ret_val = NEW_USER_INPUT;
