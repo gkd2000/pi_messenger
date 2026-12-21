@@ -16,6 +16,10 @@ char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
 
 extern char *other_pi_ts_name;
 
+// TODO: if you are displaying the log window and the input window and then you
+// hit esc, it closes the log window too, but then the program still thinks the
+// log window is displayed, so you have to press 'l' twice to see logs again.
+
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
 static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel);
@@ -77,7 +81,8 @@ void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
   init_pair(1, COLOR_WHITE, COLOR_BLUE);
 
   // Set up a window that takes up the bottom half of the screen, for message input
-  WINDOW *ui_win = newwin(LINES / 2, COLS, LINES / 2, 0);
+  int y_start = LINES / 2;
+  WINDOW *ui_win = newwin(LINES - y_start, COLS, y_start, 0);
   keypad(ui_win, TRUE);
   PANEL *ui_panel = new_panel(ui_win);
 
@@ -143,6 +148,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   memcpy (msg->data, msg_text, msg_len);
 
   if (deliver_message(hostname, port, msg) == 0) {
+    logft(INFO, "successful send");
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
     // TODO: what do we do in this case?

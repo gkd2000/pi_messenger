@@ -72,8 +72,8 @@ void logft(unsigned char level, char* log_format, ...) {
   wprintw(log_win, "%s %s ", time_str, level_str);
   vw_printw(log_win, log_format, args);
   wprintw(log_win, "\n");
-  update_panels();
-  doupdate();
+  // update_panels();
+  // doupdate();
   // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway
   pthread_mutex_unlock(&log_mtx);
 }
