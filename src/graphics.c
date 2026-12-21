@@ -5,6 +5,7 @@
 #include <panel.h>
 #include <graphics.h>
 #include <networking.h>
+#include <logging.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
@@ -29,14 +30,44 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 // Stub. should maybe go in a common library function
 void log_window_setup(){;}
 
+// Get ncurses variables initialized. Set up log window so that other startup
+// details can be logged
+void Setup_Graphics(WINDOW **log_win, PANEL **log_panel) {
+  initscr();
+  set_escdelay(25); // do not wait very long after an escape character before interpreting as a full sequence
+  // main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
+  *log_win = newwin(LINES / 2, COLS, 0, 0); // set the log window
+  scrollok(*log_win, TRUE); // allow scrolling if text overflows
+  *log_panel = new_panel(*log_win);
+  update_panels();
+  doupdate();
+  cbreak(); // disable terminal line buffering
+  noecho(); // do not print typed characters to the screen
+  keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
+  curs_set(0); // Do not display a cursor
+}
+
+void Cleanup_Graphics(WINDOW *log_win, WINDOW *ui_win, PANEL *log_panel,
+                      PANEL *ui_panel) {
+  if (log_panel) {
+    del_panel(log_panel);
+  }
+  if (ui_panel) {
+    del_panel(ui_panel);
+  }
+
+  if (log_win) {
+    delwin(log_win);
+  }
+  if (ui_win) {
+    delwin(ui_win);
+  }
+
+  endwin();
+}
+
 // Take in log window, initialize stdscr and the panels
 void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
-  // initscr();
-  cbreak();
-  echo();
-  keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
-  curs_set(0); // Make cursor invisible (we will show it only when getting input)
-
   // Set up colors
   if (!has_colors()) {
     endwin();
@@ -89,13 +120,12 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
       logs_visible = !logs_visible;
     }
   }
+  Cleanup_Graphics(log_win, ui_win, log_panel, ui_panel);
 }
 
 // TODO: Move deliver_message to libcommon
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
   // Turn the message text into a message_t struct
-  FILE *log_file = fopen("log.txt", "a");
-  fprintf(log_file, "build_and_send_message\n");
   const size_t msg_len = strlen(msg_text);
   // Get a newline in there
   wprintw(m_win, "\n");
@@ -107,26 +137,19 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
     update_panels();
     doupdate();
-    fprintf(log_file, "malloc fail\n");
   }
-  fprintf(log_file, "malloc success\n");
-  fflush(log_file);
 
   if (deliver_message(hostname, port, msg) == 0) {
-    fprintf(log_file, "deliver_message success\n");
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
-    fprintf(log_file, "deliver_message fail\n");
     // TODO: what do we do in this case?
     wprintw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
   }
-  fflush(log_file);
 
   update_panels();
   doupdate();
   noecho(); getch(); echo();
   curs_set(0);
-  fclose(log_file);
 }
 
 static void show_log_window(PANEL *log_panel) {
@@ -144,7 +167,6 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
   char *instructions1 = "Press 'l' to hide/show logs";
   char *instructions2 = "Press 'q' to quit";
   erase();
-  // refresh();
   noecho();
   curs_set(0);
   bkgd(COLOR_PAIR(1));
@@ -195,7 +217,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
   while (collect_chars(prompt_win, candidate_msg, sizeof(candidate_msg)) != KEY_ESC) {
-    wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
+    wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
     update_panels();
     doupdate();
     confirm_char = wgetch(prompt_win);

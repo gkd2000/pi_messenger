@@ -13,6 +13,9 @@
 #define NO_USER_INPUT  0
 #define MAX_MESSAGE_LENGTH 1024
 
+void Setup_Graphics(WINDOW **log_win, PANEL **log_panel);
 void Start_Graphics(WINDOW *log_win, PANEL *log_panel);
+void Cleanup_Graphics(WINDOW *log_win, WINDOW *ui_win, PANEL *log_panel,
+                      PANEL *ui_panel);
 
 #endif

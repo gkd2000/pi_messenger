@@ -292,28 +292,17 @@ void *accept_connections (void* arg) {
 
 
 int deliver_message(char *hostname, int port, message_t *m) {
-  FILE *log_file = fopen("log.txt", "a");
-  fprintf(log_file, "deliver_message\n");
-  fflush(log_file);
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
     logperrf("`socket` call failed when trying to send a message");
-  fprintf(log_file, "socket fail\n");
-  fflush(log_file);
     return -1;
   }
-  fprintf(log_file, "socket success\n");
-  fflush(log_file);
 
   struct sockaddr_storage addr = {0};
   if (dns_resolve(hostname, &addr, AF_INET) != 0) {
     logft(ERROR, "`dns_resolve` failed when trying to send a message");
-  fprintf(log_file, "dns_resolve fail\n");
-  fflush(log_file);
     return -1;
   }
-  fprintf(log_file, "dns_resolve success\n");
-  fflush(log_file);
   assert(addr.ss_family == AF_INET);
 
   struct sockaddr_in *to_addr = (struct sockaddr_in *)&addr;
@@ -322,30 +311,21 @@ int deliver_message(char *hostname, int port, message_t *m) {
 
   if (connect(sock_fd, (struct sockaddr *)to_addr, sizeof(*to_addr)) < 0) {
     logperrf("`connect` call failed when trying to send a message");
-  fprintf(log_file, "connect fail\n");
-  fflush(log_file);
     close(sock_fd);
     return -1;
   }
-  fprintf(log_file, "connect success\n");
 
   const size_t m_sz = get_message_size(m);
   ssize_t bytes_sent = send(sock_fd, m, m_sz, 0);
   if (bytes_sent == -1){
-  fprintf(log_file, "send fail\n");
-  fflush(log_file);
     logperrf("`send` call failed when trying to send a message");
     return -1;
   } else if (*((size_t *)&bytes_sent) < m_sz) { // the casting...
-  fprintf(log_file, "send only sent some of this message\n");
-  fflush(log_file);
     logft(WARN, "`send` call reports that not all of the message was sent");
     // so long as our messages have a max length of MAX_MESSAGE_LENGTH, enforced by our buffers, this case should never
     // happen. TCP guarantees all bytes are transmitted or none are.
     // return ??;
   }
-  fprintf(log_file, "send success!\n");
-  fflush(log_file);
 
   logft(INFO, "successfully sent the entire message");
 
