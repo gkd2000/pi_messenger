@@ -89,6 +89,8 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
 // TODO: Move deliver_message to libcommon
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
   // Turn the message text into a message_t struct
+  FILE *log_file = fopen("log.txt", "a");
+  fprintf(log_file, "build_and_send_message\n");
   const size_t msg_len = strlen(msg_text);
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
   if (!msg) {
@@ -97,18 +99,25 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     // logft(ERROR, "abandoning message send");
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
     wrefresh(m_win);
+    fprintf(log_file, "malloc fail\n");
   }
+  fprintf(log_file, "malloc success\n");
+  fflush(log_file);
 
   if (deliver_message(hostname, port, msg) == 0) {
+    fprintf(log_file, "deliver_message success\n");
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
+    fprintf(log_file, "deliver_message fail\n");
     // TODO: what do we do in this case?
     wprintw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
   }
+  fflush(log_file);
 
   wrefresh(m_win);
   noecho(); getch(); echo();
   curs_set(0);
+  fclose(log_file);
 }
 
 static void show_log_window(PANEL *log_panel) {

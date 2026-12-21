@@ -116,6 +116,7 @@ int main (int argc, char *argv[]) {
     return -1;
   }
   fprintf(logFile, "listening socket created\n");
+  fflush(logFile);
 
   logft(INFO, "listening socket file descriptor: %d", listening_sock_fd);
   listen(listening_sock_fd, 1); // only 1 other pi will connect to the pi on this port
