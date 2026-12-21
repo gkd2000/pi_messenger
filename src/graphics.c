@@ -196,7 +196,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   // Listen for a single character so that the user may escape out of the prompt
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
-  while (collect_chars(prompt_win, candidate_msg) != KEY_ESC) {
+  while (collect_chars(prompt_win, candidate_msg, sizeof(candidate_msg)) != KEY_ESC) {
     wprintw(prompt_win, "\nYou entered: %s\nSend it? [y/n] ", candidate_msg);
     update_panels();
     doupdate();
