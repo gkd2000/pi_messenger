@@ -3,7 +3,7 @@
 #define COLOR_GRAY 16
 #define MY_GREEN 17
 
-char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
+extern char Displayed_Msg[];
 
 extern char *other_pi_ts_name;
 
@@ -89,7 +89,7 @@ void Start_Graphics(LOGWINDOW *log) {
   // Display a generic message
   char *displayed_msg = "Welcome! Press space key to start sending a message :)\n";
   show_msg_display(displayed_msg, ui_panel, log);
-  strncpy (Displayed_Msg, displayed_msg, sizeof(Displayed_Msg));
+  strncpy (Displayed_Msg, displayed_msg, MAX_MESSAGE_LENGTH);
 
   graphics_loop(ui_win, ui_panel, log);
 }
@@ -126,7 +126,6 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
   Cleanup_Graphics(ui_win, ui_panel, log);
 }
 
-// TODO: Move Deliver_Message to libcommon
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
   // Turn the message text into a message_t struct
   const size_t msg_len = strlen(msg_text);

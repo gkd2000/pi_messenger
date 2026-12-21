@@ -176,6 +176,7 @@ void *Accept_Connections (void* arg) {
     logft(INFO, "successfully parsed the message");
 
     //TODO: process the received message
+    Update_Displayed_Msg(m->data, m->len);
 
     // memset(m, 0, max_msg_sz); // not really necessary i think
   }

@@ -28,5 +28,6 @@ typedef struct __attribute__((packed)) message {
 /* Function signatures */
 int Deliver_Message(char *hostname, int port, message_t *m);
 int Sockaddr_Info(struct sockaddr *addr, char *buff, size_t sz, bool port_data);
+void Update_Displayed_Msg(char *new_msg, int new_msg_len);
 
 #endif

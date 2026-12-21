@@ -1,5 +1,7 @@
 #include <common.h>
 
+char Displayed_Msg[MAX_MESSAGE_LENGTH];
+
 static size_t get_message_size(message_t *m) {
   return (sizeof(*m) + m->len * sizeof(m->data[0]));
 }
@@ -132,4 +134,9 @@ int Deliver_Message(char *hostname, int port, message_t *m) {
   logft(INFO, "successfully sent the entire message");
 
   return 0;
+}
+
+void Update_Displayed_Msg(char *new_msg, int new_msg_len) {
+  memcpy (Displayed_Msg, new_msg, new_msg_len);
+  Displayed_Msg[new_msg_len] = '\0';
 }
