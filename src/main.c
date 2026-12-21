@@ -144,8 +144,8 @@ int main (int argc, char *argv[]) {
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
   // code comes after this
-  // pthread_join(accept_connections_tid, NULL);
-  pthread_kill(accept_connections_tid, SIGINT);
+  pthread_join(accept_connections_tid, NULL);
+  // pthread_kill(accept_connections_tid, SIGINT);
 
   logft(INFO, "cleaning up");
   close(listening_sock_fd);
