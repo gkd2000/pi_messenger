@@ -8,6 +8,8 @@
 #define WARN 2
 #define INFO 3
 
+#define LOG_SCROLLBACK 30
+
 void set_log_win(WINDOW *w);
 void logft(unsigned char level, char *log_format, ...);
 void logperrf(char *log_format, ...);

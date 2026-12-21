@@ -1,12 +1,102 @@
-(2026-12-20) 19:48:51 [LOG]   program started and flags parsed
-(2026-12-20) 19:48:51 [LOG]   interface name: tailscale0
-(2026-12-20) 19:48:51 [LOG]   protocol: IPv4
-(2026-12-20) 19:48:51 [LOG]   port number: 30030
-(2026-12-20) 19:48:51 [LOG]   verbosity: 2
-(2026-12-20) 19:48:51 [LOG]   found interface tailscale0 with protocol IPv4
-(2026-12-20) 19:48:51 [LOG]   binding listening socket with info ip: 100.106.82.57, port: 30030
-(2026-12-20) 19:48:51 [LOG]   successfully bound socket
-(2026-12-20) 19:48:51 [LOG]   creating new thread to accept incoming connections on the socket...
-(2026-12-20) 19:48:51 [LOG]   successfully created the `accept_connections` thread
-(2026-12-20) 19:48:54 [ERROR] `getaddrinfo` call failed: Name or service not known
-(2026-12-20) 19:48:54 [ERROR] `dns_resolve` failed when trying to send a message
+(2026-12-21) 16:15:23 [LOG]   program started and flags parsed
+(2026-12-21) 16:15:23 [LOG]   interface name: tailscale0
+(2026-12-21) 16:15:23 [LOG]   protocol: IPv4
+(2026-12-21) 16:15:23 [LOG]   port number: 30030
+(2026-12-21) 16:15:23 [LOG]   verbosity: 3
+(2026-12-21) 16:15:23 [LOG]   found interface tailscale0 with protocol IPv4
+(2026-12-21) 16:15:23 [LOG]   binding listening socket with info ip: 100.106.82.57, port: 30030
+(2026-12-21) 16:15:23 [LOG]   successfully bound socket
+(2026-12-21) 16:15:23 [INFO]  listening socket file descriptor: 3
+(2026-12-21) 16:15:23 [INFO]  allocated memory for the last message received
+(2026-12-21) 16:15:23 [LOG]   creating new thread to accept incoming connections on the socket...
+(2026-12-21) 16:15:23 [LOG]   successfully created the `accept_connections` thread
+(2026-12-21) 16:15:26 [INFO]  allocating memory for a message of length 8
+(2026-12-21) 16:15:26 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:15:26 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:15:28 [INFO]  allocating memory for a message of length 8
+(2026-12-21) 16:15:28 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:15:28 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:15:30 [INFO]  allocating memory for a message of length 1
+(2026-12-21) 16:15:30 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:15:30 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:15:32 [ERROR] `accept` call failed when trying to accept an incoming connection
+(2026-12-21) 16:15:32 [ERROR] address in `sockaddr_info` call is neither ipv4 nor ipv6. writing "" instead
+(2026-12-21) 16:15:32 [INFO]  accepted connection
+(2026-12-21) 16:15:32 [INFO]  peer info is 
+(2026-12-21) 16:15:32 [ERROR] `recv` call failed when receiving a message
+(2026-12-21) 16:15:32 [ERROR] failed to accept the message
+(2026-12-21) 16:16:49 [LOG]   program started and flags parsed
+(2026-12-21) 16:16:49 [LOG]   interface name: tailscale0
+(2026-12-21) 16:16:49 [LOG]   protocol: IPv4
+(2026-12-21) 16:16:49 [LOG]   port number: 30030
+(2026-12-21) 16:16:49 [LOG]   verbosity: 3
+(2026-12-21) 16:16:49 [LOG]   found interface tailscale0 with protocol IPv4
+(2026-12-21) 16:16:49 [LOG]   binding listening socket with info ip: 100.106.82.57, port: 30030
+(2026-12-21) 16:16:49 [LOG]   successfully bound socket
+(2026-12-21) 16:16:49 [INFO]  listening socket file descriptor: 3
+(2026-12-21) 16:16:49 [INFO]  allocated memory for the last message received
+(2026-12-21) 16:16:49 [LOG]   creating new thread to accept incoming connections on the socket...
+(2026-12-21) 16:16:49 [LOG]   successfully created the `accept_connections` thread
+(2026-12-21) 16:16:52 [INFO]  allocating memory for a message of length 8
+(2026-12-21) 16:16:52 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:16:52 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:16:54 [INFO]  allocating memory for a message of length 8
+(2026-12-21) 16:16:54 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:16:54 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:16:56 [INFO]  allocating memory for a message of length 1
+(2026-12-21) 16:16:56 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:16:56 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:16:58 [ERROR] `accept` call failed when trying to accept an incoming connection
+(2026-12-21) 16:16:58 [ERROR] address in `sockaddr_info` call is neither ipv4 nor ipv6. writing "" instead
+(2026-12-21) 16:16:58 [INFO]  accepted connection
+(2026-12-21) 16:16:58 [INFO]  peer info is 
+(2026-12-21) 16:16:58 [ERROR] `recv` call failed when receiving a message
+(2026-12-21) 16:16:58 [ERROR] failed to accept the message
+(2026-12-21) 16:20:58 [LOG]   program started and flags parsed
+(2026-12-21) 16:20:58 [LOG]   interface name: tailscale0
+(2026-12-21) 16:20:58 [LOG]   protocol: IPv4
+(2026-12-21) 16:20:58 [LOG]   port number: 30030
+(2026-12-21) 16:20:58 [LOG]   verbosity: 3
+(2026-12-21) 16:20:58 [LOG]   found interface tailscale0 with protocol IPv4
+(2026-12-21) 16:20:58 [LOG]   binding listening socket with info ip: 100.106.82.57, port: 30030
+(2026-12-21) 16:20:58 [LOG]   successfully bound socket
+(2026-12-21) 16:20:58 [INFO]  listening socket file descriptor: 3
+(2026-12-21) 16:20:58 [INFO]  allocated memory for the last message received
+(2026-12-21) 16:20:58 [LOG]   creating new thread to accept incoming connections on the socket...
+(2026-12-21) 16:20:58 [LOG]   successfully created the `accept_connections` thread
+(2026-12-21) 16:21:00 [INFO]  allocating memory for a message of length 8
+(2026-12-21) 16:21:00 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:21:00 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:21:02 [INFO]  allocating memory for a message of length 9
+(2026-12-21) 16:21:02 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:21:03 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:21:04 [INFO]  allocating memory for a message of length 9
+(2026-12-21) 16:21:04 [INFO]  dns lookup found info ip: 100.114.191.77 for the hostname `chloe-pi.tail0903cc.ts.net`
+(2026-12-21) 16:21:04 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:21:06 [ERROR] `accept` call failed when trying to accept an incoming connection
+(2026-12-21) 16:21:06 [ERROR] address in `sockaddr_info` call is neither ipv4 nor ipv6. writing "" instead
+(2026-12-21) 16:21:06 [INFO]  accepted connection
+(2026-12-21) 16:21:06 [INFO]  peer info is 
+(2026-12-21) 16:21:06 [ERROR] `recv` call failed when receiving a message
+(2026-12-21) 16:21:06 [ERROR] failed to accept the message
+(2026-12-21) 16:23:08 [LOG]   program started and flags parsed
+(2026-12-21) 16:23:08 [LOG]   interface name: tailscale0
+(2026-12-21) 16:23:08 [LOG]   protocol: IPv4
+(2026-12-21) 16:23:08 [LOG]   port number: 30030
+(2026-12-21) 16:23:08 [LOG]   verbosity: 3
+(2026-12-21) 16:23:08 [LOG]   found interface tailscale0 with protocol IPv4
+(2026-12-21) 16:23:08 [LOG]   binding listening socket with info ip: 100.106.82.57, port: 30030
+(2026-12-21) 16:23:08 [LOG]   successfully bound socket
+(2026-12-21) 16:23:08 [INFO]  listening socket file descriptor: 3
+(2026-12-21) 16:23:08 [INFO]  allocated memory for the last message received
+(2026-12-21) 16:23:08 [LOG]   creating new thread to accept incoming connections on the socket...
+(2026-12-21) 16:23:08 [LOG]   successfully created the `accept_connections` thread
+(2026-12-21) 16:23:10 [INFO]  allocating memory for a message of length 4
+(2026-12-21) 16:23:10 [INFO]  dns lookup found info ip: 127.0.0.1 for the hostname `127.0.0.1`
+(2026-12-21) 16:23:10 [ERROR] `connect` call failed when trying to send a message
+(2026-12-21) 16:23:13 [ERROR] `accept` call failed when trying to accept an incoming connection
+(2026-12-21) 16:23:13 [ERROR] address in `sockaddr_info` call is neither ipv4 nor ipv6. writing "" instead
+(2026-12-21) 16:23:13 [INFO]  accepted connection
+(2026-12-21) 16:23:13 [INFO]  peer info is 
+(2026-12-21) 16:23:13 [ERROR] `recv` call failed when receiving a message
+(2026-12-21) 16:23:13 [ERROR] failed to accept the message

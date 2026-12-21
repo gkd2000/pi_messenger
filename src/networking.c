@@ -121,6 +121,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
     free(res);
     return -1;
   }
+  free(res);
 }
 
 // This function looks up the interface with whatever name is supplied and grabs the first associated IPv4 address

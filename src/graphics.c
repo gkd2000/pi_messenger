@@ -22,24 +22,24 @@ extern char *other_pi_ts_name;
 
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
-static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel);
+static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log);
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
-static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
-                          WINDOW *log_win, PANEL *log_panel);
-static void show_log_window(PANEL *log_panel);
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
+static void show_log_window(LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
 static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
-void Setup_Graphics(WINDOW **log_win, PANEL **log_panel) {
+void Setup_Graphics(LOGWINDOW *log) {
   initscr();
   set_escdelay(25); // do not wait very long after an escape character before interpreting as a full sequence
   // main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
-  *log_win = newwin(LINES / 2, COLS, 0, 0); // set the log window
-  scrollok(*log_win, TRUE); // allow scrolling if text overflows
-  *log_panel = new_panel(*log_win);
+  log->frame = newwin(LINES / 2, COLS, 0, 0); // set the log window frame
+  log->pan = new_panel(log->frame);
+  log->pad = newpad(log->scrollback, COLS - 2);
+  scrollok(log->pad, TRUE);
   update_panels();
   doupdate();
   cbreak(); // disable terminal line buffering
@@ -48,27 +48,29 @@ void Setup_Graphics(WINDOW **log_win, PANEL **log_panel) {
   curs_set(0); // Do not display a cursor
 }
 
-void Cleanup_Graphics(WINDOW *log_win, WINDOW *ui_win, PANEL *log_panel,
-                      PANEL *ui_panel) {
-  if (log_panel) {
-    del_panel(log_panel);
+void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
+  if (log->frame) {
+    delwin(log->frame);
+  }
+  if (log->pan) {
+    del_panel(log->pan);
+  }
+  if (log->pad) {
+    delwin(log->pad);
+  }
+
+  if (ui_win) {
+    delwin(ui_win);
   }
   if (ui_panel) {
     del_panel(ui_panel);
-  }
-
-  if (log_win) {
-    delwin(log_win);
-  }
-  if (ui_win) {
-    delwin(ui_win);
   }
 
   endwin();
 }
 
 // Take in log window, initialize stdscr and the panels
-void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
+void Start_Graphics(LOGWINDOW *log) {
   // Set up colors
   if (!has_colors()) {
     endwin();
@@ -88,17 +90,13 @@ void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
 
   // Display a generic message
   char *displayed_msg = "Welcome! Press space key to start sending a message :)\n";
-  show_msg_display(displayed_msg, ui_panel, log_panel);
+  show_msg_display(displayed_msg, ui_panel, log);
   strncpy (Displayed_Msg, displayed_msg, strlen(displayed_msg));
 
-  graphics_loop(ui_win, ui_panel, log_win, log_panel);
-
-  delwin(ui_win);
-  endwin();
+  graphics_loop(ui_win, ui_panel, log);
 }
 
-static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
-                          WINDOW *log_win, PANEL *log_panel) {
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
   char c;
   char input_msg[MAX_MESSAGE_LENGTH];
   bool logs_visible = FALSE;
@@ -115,14 +113,14 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
       if (ui_received == NEW_USER_INPUT) {
         build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
       }
-      show_msg_display(Displayed_Msg, ui_panel, log_panel);
+      show_msg_display(Displayed_Msg, ui_panel, log);
     } else if (c == 'l' || c == 'L') {
-      logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log_panel)
-                   : show_log_window(log_panel);
+      logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log)
+                   : show_log_window(log);
       logs_visible = !logs_visible;
     }
   }
-  Cleanup_Graphics(log_win, ui_win, log_panel, ui_panel);
+  Cleanup_Graphics(ui_win, ui_panel, log);
 }
 
 // TODO: Move deliver_message to libcommon
@@ -143,7 +141,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     update_panels();
     doupdate();
   }
-  msg->id = 0;
+  msg->id = 0; //TODO: increment this for each new message
   msg->len = msg_len;
   memcpy (msg->data, msg_text, msg_len);
 
@@ -154,6 +152,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     // TODO: what do we do in this case?
     wprintw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
   }
+  free(msg);
 
   update_panels();
   doupdate();
@@ -161,18 +160,20 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   curs_set(0);
 }
 
-static void show_log_window(PANEL *log_panel) {
+static void show_log_window(LOGWINDOW *log) {
   // Move the message down so that it is still visible and centered in stdscr
   erase();
   mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
   // Show the log panel
-  show_panel(log_panel);
+  show_panel(log->pan);
   update_panels();
   doupdate();
+
+  //TODO: arrow key scrolling for log here
 }
 
-static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
+static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {
   char *instructions1 = "Press 'l' to hide/show logs";
   char *instructions2 = "Press 'q' to quit";
   erase();
@@ -180,7 +181,7 @@ static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
   curs_set(0);
   bkgd(COLOR_PAIR(1));
   hide_panel(ui_panel);
-  hide_panel(log_panel);
+  hide_panel(log->pan);
 
   mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, "%s", msg);
   mvprintw(LINES - 2, 0, "%s", instructions1);

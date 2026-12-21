@@ -7,15 +7,8 @@
 #include <panel.h>
 #include <pthread.h>
 
-extern unsigned char verbosity;
-extern WINDOW *log_win; //TODO: replace with lw defined below
-
-// log_window_t *lw;
-
-// typedef struct {
-//   WINDOW *win;
-//   WINDOW *pad;
-// } log_window_t;
+unsigned char verbosity = WARN; // default log level
+WINDOW *log_win = NULL;
 
 static const char *log_file_path = "log.txt"; // the log file
 static pthread_mutex_t log_mtx = PTHREAD_MUTEX_INITIALIZER; // so only one thread tries to print log messages at a time
@@ -24,22 +17,6 @@ static char time_out[32]; // static buffer to write the time into when logging f
 void set_log_win(WINDOW *w) {
   log_win = w;
 }
-
-// void reset_log_win() {
-// log_win = lw.pad;
-// }
-
-//TODO: how do pads work?
-// void init_log_window(int scrollback) {
-//   int screen_h, screen_w;
-//   getmaxyx(stdscr, screen_h, screen_w);
-//   WINDOW *log_win = newwin(screen_h/2 - 1, screen_w, 0,0);
-//   WINDOW *pad = newpad(scrollback, screen_w);
-// }
-
-// void scroll_log_up() {
-//
-// }
 
 char *curr_time_formatted() {
   time_t now = time(NULL);
@@ -111,11 +88,6 @@ void logft(unsigned char level, char* log_format, ...) {
   wprintw(log_win, "%s %s ", time_str, level_str);
   vw_printw(log_win, log_format, args);
   wprintw(log_win, "\n");
-  // VINCENT: i commented these out because i was getting weird behavior where when the -v flag was enabled,
-  // the "Message successfully sent!" output to the ui panel was being printed twice. Not sure why, but
-  // this seems to fix it without messing up the logs
-  // update_panels();
-  // doupdate();
   // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway
 
   // save to file
@@ -136,6 +108,9 @@ void logperrf(char* log_format, ...) {
   vw_printw(log_win, log_format, args);
   wprintw(log_win, ": %s\n", strerror(errno));
   // NOTE: don't need to update the panels because they will be updated when we show the log panel anyway 
+
+  // save to file
+  log_to_file(time_str, "[ERROR]", log_format, args);
 
   pthread_mutex_unlock(&log_mtx);
 }
