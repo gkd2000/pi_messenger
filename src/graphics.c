@@ -1,3 +1,5 @@
+#include <unistd.h>
+#include <stdlib.h>
 #include <ncurses.h>
 #include <string.h>
 #include <panel.h>
@@ -5,14 +7,34 @@
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
+#define DEFAULT_PORT 30030
+#define ERROR 1
+
+char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
+
+extern char *other_pi_ts_name;
+
+typedef struct __attribute__((packed)) message {
+  uint32_t id;
+  uint16_t len;
+  char data[];
+} message_t;
 
 /* Internal function prototypes */
-static void show_prompt_window(char *cur_msg, WINDOW *prompt_win, PANEL *panel);
-static void draw_msg_display_no_prompt(char *msg, PANEL *panel);
-static int handle_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
+static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
+static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel);
+static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
+                          WINDOW *log_win, PANEL *log_panel);
+static void show_log_window(PANEL *log_panel);
+static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
 
-void DisplayText(char *str) {
-  initscr();
+// Stub. should maybe go in a common library function
+void log_window_setup(){;}
+
+// Take in log window, initialize stdscr and the panels
+void Start_Graphics(WINDOW *log_win, PANEL *log_panel) {
+  // initscr();
   cbreak();
   echo();
   keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
@@ -20,65 +42,98 @@ void DisplayText(char *str) {
 
   // Set up colors
   if (!has_colors()) {
-      endwin();
-      printf("Terminal does not support colors.\n");
-      return;
+    endwin();
+    printf("Terminal does not support colors.\n");
+    return;
   }
   start_color();
 
   // Define the foreground and background color pair, apply it to the entire screen background
   init_pair(1, COLOR_WHITE, COLOR_BLUE);
 
-  // Set up a window that takes up the bottom half of the screen
-  WINDOW *win = newwin(LINES / 2, COLS, LINES / 2, 0);
-  PANEL *panel = new_panel(win);
+  // Set up a window that takes up the bottom half of the screen, for message input
+  WINDOW *ui_win = newwin(LINES / 2, COLS, LINES / 2, 0);
+  PANEL *ui_panel = new_panel(ui_win);
 
-  // Display a generic message if none was given, or the input message if one was
-  char *displayed_msg;
-  if (str) {
-    displayed_msg = str;
-  } else {
-    displayed_msg = "Welcome! Press any key to start sending a message :)\nMessages you receive will appear here";
-  }
-  draw_msg_display_no_prompt(displayed_msg, panel);
+  // Display a generic message
+  char *displayed_msg = "Welcome! Press space key to start sending a message :)\nMessages you receive will appear here";
+  show_msg_display(displayed_msg, ui_panel, log_panel);
+  strncpy (Displayed_Msg, displayed_msg, strlen(displayed_msg));
 
-  // Block until any key is pressed
-  getch();
+  graphics_loop(ui_win, ui_panel, log_win, log_panel);
 
-  // Draw a window to prompt for input
-  show_prompt_window(displayed_msg, win, panel);
-
-  char msg_buf[100];
-  handle_user_msg(win, msg_buf, sizeof(msg_buf));
-
-  // char msg_buf[100];
-  // wgetnstr(win, msg_buf, sizeof(msg_buf) - 1);
-  // wprintw(win, "\nYou entered: %s\nSend it? [y/n] ", msg_buf);
-  // refresh();
-  // wrefresh(win);
-
-  // wgetch(win);
-
-  draw_msg_display_no_prompt(msg_buf, panel);
-
-  // hide_panel(panel);
-  // curs_set(0);
-  // update_panels();
-  // doupdate();
-
-
-  getch();
-
-  delwin(win);
+  delwin(ui_win);
   endwin();
 }
 
-static void draw_msg_display_no_prompt(char *msg, PANEL *panel) {
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
+                          WINDOW *log_win, PANEL *log_panel) {
+  char c;
+  char input_msg[MAX_MESSAGE_LENGTH];
+  bool logs_visible = FALSE;
+  int ui_received = NO_USER_INPUT;
+
+  while (true) {
+    c = getch();
+    if (c == 'q' || c == 'Q') {
+      break;
+    }
+    if (c == ' ') {
+      show_prompt_window(ui_win, ui_panel);
+      ui_received = get_user_msg(ui_win, input_msg, sizeof(input_msg));
+      build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
+      show_msg_display(Displayed_Msg, ui_panel, log_panel);
+    } else if (c == 'l' || c == 'L') {
+      logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log_panel)
+                   : show_log_window(log_panel);
+      logs_visible = !logs_visible;
+    }
+  }
+}
+
+// TODO: Move deliver_message to libcommon
+static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
+  // Turn the message text into a message_t struct
+  const size_t msg_len = strlen(msg_text);
+  message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
+  if (!msg) {
+    // TODO: ask Vincent if we need this
+    // logperrf("`malloc` call failed");
+    logft(ERROR, "abandoning message send");
+    wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
+    wrefresh(m_win);
+  }
+
+  if (deliver_message(hostname, port, msg) == 0) {
+    wprintw(m_win, "Message successfully sent! Press any key to continue.");
+  } else {
+    // TODO: what do we do in this case?
+    printw(m_win, "Message failed to send. Check the log for info. Press any key to continue.");
+  }
+
+  wrefresh(m_win);
+  noecho(); getch(); echo();
+  curs_set(0);
+}
+
+static void show_log_window(PANEL *log_panel) {
+  // Move the message down so that it is still visible and centered in stdscr
+  erase();
+  mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, Displayed_Msg);
+
+  // Show the log panel
+  show_panel(log_panel);
+  update_panels();
+  doupdate();
+}
+
+static void show_msg_display(char *msg, PANEL *ui_panel, PANEL *log_panel) {
   erase();
   refresh();
   curs_set(0);
   bkgd(COLOR_PAIR(1));
-  hide_panel(panel);
+  hide_panel(ui_panel);
+  hide_panel(log_panel);
   update_panels();
   doupdate();
 
@@ -88,18 +143,18 @@ static void draw_msg_display_no_prompt(char *msg, PANEL *panel) {
   refresh();
 }
 
-// Shows the panel for user input and moves the existing message up so it is
+// Shows the ui_panel for user input and moves the existing message up so it is
 // still visible
-static void show_prompt_window(char *cur_msg, WINDOW *prompt_win, PANEL *panel) {
+static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
   // Prompt for message in new window
-  mvwprintw(prompt_win, 1, 0, "Start typing your message: ");
+  mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
   curs_set(1);
 
-  // Move the message up so that it is still visible in stdscr
+  // Move the message up so that it is still visible and centered in stdscr
   erase();
-  mvprintw(LINES / 4, (COLS - strlen(cur_msg)) / 2, cur_msg);
+  mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, Displayed_Msg);
 
-  show_panel(panel);
+  show_panel(ui_panel);
   update_panels();
   doupdate();
 }
@@ -113,9 +168,9 @@ static void reset_prompt_window(WINDOW *prompt_win) {
   wrefresh(prompt_win);
 }
 
-static int handle_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
+static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
-  char candidate_msg[100];
+  char candidate_msg[MAX_MESSAGE_LENGTH];
 
   while((confirm_char = wgetch(prompt_win)) != KEY_ESC) {
     wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg) - 1);
@@ -129,4 +184,5 @@ static int handle_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
       reset_prompt_window(prompt_win);
     }
   }
+  return NO_USER_INPUT;
 }
