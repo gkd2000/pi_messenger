@@ -46,21 +46,22 @@ void Setup_Graphics(LOGWINDOW *log) {
 }
 
 void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
-  if (log->frame) {
-    delwin(log->frame);
-  }
   if (log->pan) {
     del_panel(log->pan);
   }
   if (log->pad) {
     delwin(log->pad);
   }
-
-  if (ui_win) {
-    delwin(ui_win);
+  if (log->frame) {
+    delwin(log->frame);
   }
+
+
   if (ui_panel) {
     del_panel(ui_panel);
+  }
+  if (ui_win) {
+    delwin(ui_win);
   }
 
   endwin();
