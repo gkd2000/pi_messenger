@@ -137,8 +137,8 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
   if (!msg) {
     // TODO: ask Vincent if we need this
-    // logperrf("`malloc` call failed");
-    // logft(ERROR, "abandoning message send");
+    logperrf("`malloc` call failed");
+    logft(ERROR, "abandoning message send");
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
     update_panels();
     doupdate();
@@ -148,7 +148,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   memcpy (msg->data, msg_text, msg_len);
 
   if (deliver_message(hostname, port, msg) == 0) {
-    logft(INFO, "successful send");
+    // BUG: sometimes with the -v flag, this message does not print the first time a message is sent
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
     // TODO: what do we do in this case?
