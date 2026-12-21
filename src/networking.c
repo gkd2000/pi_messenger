@@ -1,19 +1,14 @@
-#include <common.h>
-#include <stdio.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <errno.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <pthread.h>
-#include <logging.h>
 #include <networking.h>
 
+/* Global variables */
 extern char* other_pi_ts_name;
 extern char* last_message_received;
 extern WINDOW *log_win;
 
-const char* iptos(int af) {
+/* Local function declarations */
+static int receive_message(int peer_fd, uint8_t *bs, size_t bs_sz, message_t *msg_out, const size_t max_msg_sz);
+
+const char* Iptos(int af) {
   switch (af) {
     case AF_INET: return "IPv4";
     case AF_INET6: return "IPv6";
@@ -55,7 +50,7 @@ int get_interface_ipv4(char *iname, struct sockaddr *addr) {
 }
 
 // Initialize the listening socket with the designated port
-int init_listening_socket(char *iname, int port) {
+int Init_Listening_Socket(char *iname, int port) {
   struct sockaddr_in this_pi_addr = {0};
 
   size_t buff_size = 128;
@@ -81,7 +76,7 @@ int init_listening_socket(char *iname, int port) {
 
   this_pi_addr.sin_port = htons(port);
 
-  sockaddr_info((struct sockaddr *)&this_pi_addr, buff, buff_size, true);
+  Sockaddr_Info((struct sockaddr *)&this_pi_addr, buff, buff_size, true);
   logft(ALWAYS, "binding listening socket with info %s", buff);
 
   if (bind(sock_fd, (struct sockaddr *)&this_pi_addr, sizeof(this_pi_addr)) != 0) {
@@ -111,7 +106,7 @@ int parse_message(uint8_t *bs, size_t bs_sz, message_t *msg_out, const size_t ma
 }
 
 
-int receive_message(int peer_fd, uint8_t *bs_buff, size_t bs_buff_sz, message_t *msg_out, const size_t max_msg_sz) {
+static int receive_message(int peer_fd, uint8_t *bs_buff, size_t bs_buff_sz, message_t *msg_out, const size_t max_msg_sz) {
   ssize_t bytes_received = recv(peer_fd, bs_buff, bs_buff_sz, 0);
 
   if (bytes_received < 0) {
@@ -135,8 +130,8 @@ int receive_message(int peer_fd, uint8_t *bs_buff, size_t bs_buff_sz, message_t 
 }
 
 
-void *accept_connections (void* arg) {
-  logft(ALWAYS, "successfully created the `accept_connections` thread");
+void *Accept_Connections (void* arg) {
+  logft(ALWAYS, "successfully created the `Accept_Connections` thread");
   int *sock_fd = (int *)arg;
 
   // `sizeof(message_t)` gives the size of the fixed length header of the message_t struct
@@ -169,7 +164,7 @@ void *accept_connections (void* arg) {
       logperrf("`accept` call failed when trying to accept an incoming connection");
     }
     // log the peer's information
-    sockaddr_info((struct sockaddr *)&other_pi_addr, log_buff, log_buff_sz, true);
+    Sockaddr_Info((struct sockaddr *)&other_pi_addr, log_buff, log_buff_sz, true);
     logft(INFO, "accepted connection");
     logft(INFO, "peer info is %s", log_buff);
 
@@ -185,7 +180,7 @@ void *accept_connections (void* arg) {
     // memset(m, 0, max_msg_sz); // not really necessary i think
   }
 
-  logft(ALWAYS, "`accept_connections_thread` is cleaning up quitting"); //WARN: this never happens
+  logft(ALWAYS, "`Accept_Connections_thread` is cleaning up quitting"); //WARN: this never happens
   free(m);
   return NULL;
 }

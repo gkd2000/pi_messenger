@@ -1,11 +1,11 @@
 #include <common.h>
 
-size_t get_message_size(message_t *m) {
+static size_t get_message_size(message_t *m) {
   return (sizeof(*m) + m->len * sizeof(m->data[0]));
 }
 
 // This function prints the IP and port information associated with an IPv4 or IPv6 socket
-int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) {
+int Sockaddr_Info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) {
   uint16_t port;
   struct sockaddr_in *addr_temp4;
   struct sockaddr_in6 *addr_temp6;
@@ -15,7 +15,7 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) 
 
       char ip_str4[INET_ADDRSTRLEN];
       if (inet_ntop(addr_temp4->sin_family, &(addr_temp4->sin_addr), ip_str4, INET_ADDRSTRLEN) == NULL) {
-        logperrf("1inet_ntop` call failed in `sockaddr_info`");
+        logperrf("1inet_ntop` call failed in `Sockaddr_Info`");
         return -1;
       }
       port = ntohs(addr_temp4->sin_port);
@@ -31,7 +31,7 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) 
 
       char ip_str6[INET6_ADDRSTRLEN];
       if (inet_ntop(addr_temp6->sin6_family, &(addr_temp6->sin6_addr), ip_str6, INET6_ADDRSTRLEN) == NULL) {
-        logperrf("1inet_ntop` call failed in `sockaddr_info`");
+        logperrf("1inet_ntop` call failed in `Sockaddr_Info`");
         return -1;
       }
       port = ntohs(addr_temp6->sin6_port);
@@ -43,7 +43,7 @@ int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data) 
       }
       break;
     default:
-      logft(ERROR, "address in `sockaddr_info` call is neither ipv4 nor ipv6. writing \"\" instead");
+      logft(ERROR, "address in `Sockaddr_Info` call is neither ipv4 nor ipv6. writing \"\" instead");
       buff = "";
       port = 0;
       return -1;
@@ -70,7 +70,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
     return -1;
   }
 
-  sockaddr_info(res->ai_addr, log_buff, log_buff_sz, false);
+  Sockaddr_Info(res->ai_addr, log_buff, log_buff_sz, false);
   logft(INFO, "dns lookup found info %s for the hostname `%s`", log_buff, name);
 
   memset(out, 0, sizeof(*out));
@@ -92,7 +92,7 @@ int dns_resolve(char *name, struct sockaddr_storage *out, int fam) {
   }
 }
 
-int deliver_message(char *hostname, int port, message_t *m) {
+int Deliver_Message(char *hostname, int port, message_t *m) {
   int sock_fd = socket(AF_INET, SOCK_STREAM, 0); // open a IPv4 TCP connection
   if (sock_fd == -1) {
     logperrf("`socket` call failed when trying to send a message");

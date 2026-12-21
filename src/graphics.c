@@ -1,16 +1,7 @@
-#include <unistd.h>
-#include <stdlib.h>
-#include <ncurses.h>
-#include <string.h>
-#include <panel.h>
 #include <graphics.h>
-// #include <networking.h>
-#include <logging.h>
-#include <common.h>
 
 #define COLOR_GRAY 16
 #define MY_GREEN 17
-#define DEFAULT_PORT 30030
 
 char Displayed_Msg[MAX_MESSAGE_LENGTH] = {};
 
@@ -125,7 +116,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
   Cleanup_Graphics(log_win, ui_win, log_panel, ui_panel);
 }
 
-// TODO: Move deliver_message to libcommon
+// TODO: Move Deliver_Message to libcommon
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
   // Turn the message text into a message_t struct
   const size_t msg_len = strlen(msg_text);
@@ -147,7 +138,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   msg->len = msg_len;
   memcpy (msg->data, msg_text, msg_len);
 
-  if (deliver_message(hostname, port, msg) == 0) {
+  if (Deliver_Message(hostname, port, msg) == 0) {
     // BUG: sometimes with the -v flag, this message does not print the first time a message is sent
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {

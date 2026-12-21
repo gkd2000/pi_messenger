@@ -1,11 +1,4 @@
-#include <stdio.h>
-#include <stdarg.h>
-#include <time.h>
-#include <errno.h>
-#include <string.h>
 #include <logging.h>
-#include <panel.h>
-#include <pthread.h>
 
 extern unsigned char verbosity;
 extern WINDOW *log_win;

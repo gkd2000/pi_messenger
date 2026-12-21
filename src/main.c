@@ -1,17 +1,8 @@
-#include <stdio.h>
+#include <common.h>
 #include <graphics.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <string.h>
-#include <unistd.h>
-// #include <getopt.h>
-#include <sys/socket.h>
+#include <networking.h>
 #include <pthread.h>
 #include <signal.h>
-#include <logging.h>
-#include <networking.h>
-#include <ncurses.h>
-#include <panel.h>
 #include <time.h>
 
 unsigned int verbosity = WARN; // global variable so logging.c can see it and decide what messages to print. set by a flag
@@ -92,11 +83,11 @@ int main (int argc, char *argv[]) {
 
   logft(ALWAYS, "program started and flags parsed");
   logft(ALWAYS, "interface name: %s", interface_name);
-  logft(ALWAYS, "protocol: %s", iptos(protocol));
+  logft(ALWAYS, "protocol: %s", Iptos(protocol));
   logft(ALWAYS, "port number: %d", port_num);
   logft(ALWAYS, "verbosity: %u", verbosity);
 
-  int listening_sock_fd = init_listening_socket(interface_name, port_num);
+  int listening_sock_fd = Init_Listening_Socket(interface_name, port_num);
   if (listening_sock_fd == -1) {
     logft(ERROR, "failed to intialize the socket. Giving up...");
     Cleanup_Graphics(log_win, NULL, log_panel, NULL);
@@ -122,10 +113,10 @@ int main (int argc, char *argv[]) {
   // when Ctrl+C is pressed, other threads won't respond; they inhert the behavior set here
   pthread_sigmask(SIG_BLOCK, &set, NULL);
 
-  pthread_t accept_connections_tid;
+  pthread_t Accept_Connections_tid;
 
   logft(ALWAYS, "creating new thread to accept incoming connections on the socket...");
-  if (pthread_create(&accept_connections_tid, NULL, accept_connections, &listening_sock_fd) != 0) {
+  if (pthread_create(&Accept_Connections_tid, NULL, Accept_Connections, &listening_sock_fd) != 0) {
     logperrf("`pthread_create` call failed");
     Cleanup_Graphics(log_win, NULL, log_panel, NULL);
     return -1;
@@ -144,12 +135,12 @@ int main (int argc, char *argv[]) {
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
   // code comes after this
-  // pthread_join(accept_connections_tid, NULL);
+  // pthread_join(Accept_Connections_tid, NULL);
   // VINCENT: please check this. I removed the logging for "cleaning up" because when
   // q is pressed, the graphics loop cleans up all the windows, including the logging one.
   // We could either have logs just write to the file when the window is invalid, or we
   // could clean up the windows here in main() instead of in graphics.
-  pthread_kill(accept_connections_tid, SIGINT);
+  pthread_kill(Accept_Connections_tid, SIGINT);
 
   // logft(INFO, "cleaning up");
   close(listening_sock_fd);

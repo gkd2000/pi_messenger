@@ -15,6 +15,8 @@
 #include <unistd.h>
 
 /* Macro definitions */
+#define DEFAULT_PORT 30030
+#define MAX_MESSAGE_LENGTH 1024
 
 /* Structures */
 typedef struct __attribute__((packed)) message {
@@ -24,7 +26,7 @@ typedef struct __attribute__((packed)) message {
 } message_t;
 
 /* Function signatures */
-int deliver_message(char *hostname, int port, message_t *m);
-int sockaddr_info(struct sockaddr *addr, char *buff, size_t sz, bool port_data);
+int Deliver_Message(char *hostname, int port, message_t *m);
+int Sockaddr_Info(struct sockaddr *addr, char *buff, size_t sz, bool port_data);
 
 #endif
