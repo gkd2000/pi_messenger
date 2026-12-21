@@ -127,6 +127,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel,
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
   // Turn the message text into a message_t struct
   const size_t msg_len = strlen(msg_text);
+  logft(INFO, "allocating memory for a message of length %d", msg_len);
   // Get a newline in there
   wprintw(m_win, "\n");
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
@@ -138,6 +139,9 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
     update_panels();
     doupdate();
   }
+  msg->id = 0;
+  msg->len = msg_len;
+  memcpy (msg->data, msg_text, msg_len);
 
   if (deliver_message(hostname, port, msg) == 0) {
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
