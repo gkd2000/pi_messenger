@@ -46,14 +46,14 @@ int wrangle_flags(int argc, char* argv[], char **iname, int *pn, int* protocol) 
         verbosity = INFO; // verbose means all logs are printed
         break;
       default:
-        fprintf(stderr, "Usage: -i interface_name -h other_pi_ts_name [-v]");
+        fprintf(stderr, "Usage: -i interface_name -h other_pi_ts_name [-v]\n");
         return -1;
     }
   }
 
   // check to make sure the required flags were actually passed
   if (*iname == NULL) {
-    fprintf(stderr, "Usage: -i interface_name -h other_pi_ts_name [-v]");
+    fprintf(stderr, "Usage: -i interface_name -h other_pi_ts_name [-v]\n");
     return -1;
   }
 
@@ -79,23 +79,17 @@ int main (int argc, char *argv[]) {
   int port_num;
   int protocol; // will be set to IPv4, but could add IPv6 support at some pointa
 
-  initscr();
-  PANEL *main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
-  log_win = newwin(LINES / 2, COLS, 0, 0); // set the log window
-  scrollok(log_win, TRUE); // allow scrolling if text overflows
-  log_panel = new_panel(log_win);
-  set_log_win(log_win); // print logs to the log window
-  update_panels();
-  doupdate();
-  cbreak();
-  echo();
-  keypad(stdscr, TRUE); // Enable number/arrow keys for stdscr
-  curs_set(1);
-
-  // parse the flags
+  // Parse the flags
   if (wrangle_flags(argc, argv, &interface_name, &port_num, &protocol) == -1) {
     return -1;
   }
+
+  // Set up graphics and logging in ncurses window
+  // PANEL *main_panel;
+  PANEL *log_panel;
+  Setup_Graphics(&log_win, &log_panel);
+  set_log_win(log_win); // print logs to the log window
+
   logft(ALWAYS, "program started and flags parsed");
   logft(ALWAYS, "interface name: %s", interface_name);
   logft(ALWAYS, "protocol: %s", iptos(protocol));
@@ -105,6 +99,7 @@ int main (int argc, char *argv[]) {
   int listening_sock_fd = init_listening_socket(interface_name, port_num);
   if (listening_sock_fd == -1) {
     logft(ERROR, "failed to intialize the socket. Giving up...");
+    Cleanup_Graphics(log_win, NULL, log_panel, NULL);
     return -1;
   }
 
@@ -116,6 +111,8 @@ int main (int argc, char *argv[]) {
     logperrf("`malloc` call failed");
     logft(ERROR, "failed to allocate memory for the last message received");
     logft(ERROR, "giving up");
+    Cleanup_Graphics(log_win, NULL, log_panel, NULL);
+    return -1;
   }
   logft(INFO, "allocated memory for the last message received");
 
@@ -130,6 +127,7 @@ int main (int argc, char *argv[]) {
   logft(ALWAYS, "creating new thread to accept incoming connections on the socket...");
   if (pthread_create(&accept_connections_tid, NULL, accept_connections, &listening_sock_fd) != 0) {
     logperrf("`pthread_create` call failed");
+    Cleanup_Graphics(log_win, NULL, log_panel, NULL);
     return -1;
   }
 
@@ -140,38 +138,20 @@ int main (int argc, char *argv[]) {
   ts.tv_sec = 0;
   ts.tv_nsec = 10000000;
   nanosleep(&ts, NULL); // sleep for 10ms
-  wprintw(log_win, "Press any key to continue..."); // just for testing purposes
-  update_panels();
-  doupdate();
 
-  noecho();
-  getch();
-  echo();
-  wprintw(log_win, "\n"); // just for testing purposes
-  update_panels();
-  doupdate();
-  curs_set(0);
-
-  clear();
-  update_panels();
-  doupdate();
-
-  top_panel(main_panel); // make the main panel lie on the top of the panel stack
-  hide_panel(log_panel);
-  update_panels();
-  doupdate();
-
-  update_panels();
-  doupdate();
-
-  DisplayText(main_panel); // start the ncurses screen
+  Start_Graphics(log_win, log_panel); // start the ncurses screen
  
   // pthread_join blocks until the thread terminates
   // if we have a thread to intercept SIGINT, then we could force the thread(s) to close and run whatever
   // code comes after this
-  pthread_join(accept_connections_tid, NULL);
+  // pthread_join(accept_connections_tid, NULL);
+  // VINCENT: please check this. I removed the logging for "cleaning up" because when
+  // q is pressed, the graphics loop cleans up all the windows, including the logging one.
+  // We could either have logs just write to the file when the window is invalid, or we
+  // could clean up the windows here in main() instead of in graphics.
+  pthread_kill(accept_connections_tid, SIGINT);
 
-  logft(INFO, "cleaning up");
+  // logft(INFO, "cleaning up");
   close(listening_sock_fd);
   return 0;
 }
