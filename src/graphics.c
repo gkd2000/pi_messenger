@@ -295,10 +295,24 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
 // at any time, backspace does not work. Either handle that on its own or see about
 // using forms, which may or may not be well-suited but does also handle arrow keys
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
+  noecho(); // Disable echo, we will be the echo-ers
   int cur_sz = 0;
-  char c;
+  int c;
+  int start_x, start_y;
+  getyx(ui_window, start_x, start_y);
   while ((c = wgetch(ui_window)) != KEY_ESC && c != '\n' && cur_sz < msg_buf_sz) {
-    msg_buf[cur_sz++] = c;
+    if (c == KEY_BACKSPACE || c == 127 || c == '\b') {
+      // Backspace!! delete last character and erase it from screen
+      if (cur_sz > 0) {
+        msg_buf[cur_sz--] = '\0';
+        mvwdelch(ui_window, start_y, start_x + cur_sz);
+      }
+    } else {
+      msg_buf[cur_sz++] = c;
+      waddch(ui_window, c);
+    }
+    update_panels();
+    doupdate();
   }
 
   if (cur_sz == msg_buf_sz) {
