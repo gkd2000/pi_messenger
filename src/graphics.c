@@ -105,7 +105,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
 
   while (true) {
     c = getch();
-    if (c == 'q' || c == 'Q') {
+    if (c == KEY_F(1)) {
       break;
     }
     if (c == ' ') {
@@ -217,7 +217,7 @@ void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log) {
 
 static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {
   char *instructions1 = "Press 'l' to hide/show logs";
-  char *instructions2 = "Press 'q' to quit";
+  char *instructions2 = "Press 'F1' to quit";
   erase();
   noecho();
   curs_set(0);
