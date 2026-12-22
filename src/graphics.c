@@ -305,7 +305,7 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
     if (c == KEY_BACKSPACE || c == 127 || c == '\b') {
       // Backspace!! delete last character and erase it from screen
       if (cur_sz > 0) {
-        update_panels();
+        // update_panels();
         msg_buf[cur_sz--] = '\0';
         mvwdelch(ui_window, start_y, start_x + cur_sz);
         wnoutrefresh(ui_window);
@@ -314,8 +314,8 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
       msg_buf[cur_sz++] = c;
       waddch(ui_window, c);
       update_panels();
+      doupdate();
     }
-    doupdate();
   }
 
   if (cur_sz == msg_buf_sz) {
