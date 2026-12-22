@@ -300,24 +300,22 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
   int cur_sz = 0;
   int c;
   int start_x, start_y;
-  getyx(ui_window, start_x, start_y);
+  getyx(ui_window, start_y, start_x);
   while ((c = wgetch(ui_window)) != KEY_ESC && c != '\n' && cur_sz < msg_buf_sz) {
     if (c == KEY_BACKSPACE || c == 127 || c == '\b') {
       // Backspace!! delete last character and erase it from screen
       if (cur_sz > 0) {
         // update_panels();
         msg_buf[cur_sz--] = '\0';
-        if (mvwdelch(ui_window, start_y, start_x + cur_sz) == ERR) {
-          logft(ERROR, "mvwdelch returned error for y: %d and x: %x", start_y, start_x + cur_sz);
-        }
+        mvwdelch(ui_window, start_y, start_x + cur_sz);
         wnoutrefresh(ui_window);
       }
     } else {
       msg_buf[cur_sz++] = c;
       waddch(ui_window, c);
-      update_panels();
-      doupdate();
     }
+    update_panels();
+    doupdate();
   }
 
   if (cur_sz == msg_buf_sz) {
