@@ -109,7 +109,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
       break;
     }
     if (c == ' ') {
-      show_prompt_window(ui_win, ui_panel);
+      show_prompt_window(ui_win, ui_panel, logs_visible);
       ui_received = get_user_msg(ui_win, input_msg, sizeof(input_msg));
       if (ui_received == NEW_USER_INPUT) {
         build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
@@ -230,15 +230,17 @@ static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {
 
 // Shows the ui_panel for user input and moves the existing message up so it is
 // still visible
-static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel) {
+static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible) {
   // Prompt for message in new window
   // mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
   curs_set(1);
   echo();
 
   // Move the message up so that it is still visible and centered in stdscr
-  erase();
-  mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+  if (!logs_visible) {
+    erase();
+    mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+  }
 
   reset_prompt_window(prompt_win);
   show_panel(ui_panel);
