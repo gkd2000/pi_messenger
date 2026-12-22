@@ -307,9 +307,10 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
       if (cur_sz > 0) {
         // update_panels();
         msg_buf[cur_sz--] = '\0';
-        mvwdelch(ui_window, start_y, start_x + cur_sz);
+        if (mvwdelch(ui_window, start_y, start_x + cur_sz) == ERR) {
+          logft(ERROR, "mvwdelch returned error for y: %d and x: %x", start_y, start_x + cur_sz);
+        }
         wnoutrefresh(ui_window);
-        wrefresh(ui_window);
       }
     } else {
       msg_buf[cur_sz++] = c;
