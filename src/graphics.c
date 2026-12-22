@@ -296,6 +296,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
 // using forms, which may or may not be well-suited but does also handle arrow keys
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
   noecho(); // Disable echo, we will be the echo-ers
+  curs_set(1);
   int cur_sz = 0;
   int c;
   int start_x, start_y;
