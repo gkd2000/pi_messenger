@@ -12,7 +12,7 @@ extern char *other_pi_ts_name;
 // log window is displayed, so you have to press 'l' twice to see logs again.
 
 /* Internal function prototypes */
-static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel);
+static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible);
 static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log);
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
