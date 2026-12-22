@@ -309,6 +309,7 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
         msg_buf[cur_sz--] = '\0';
         mvwdelch(ui_window, start_y, start_x + cur_sz);
         wnoutrefresh(ui_window);
+        wrefresh(ui_window);
       }
     } else {
       msg_buf[cur_sz++] = c;
