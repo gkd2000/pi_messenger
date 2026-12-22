@@ -305,7 +305,9 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
       // Backspace!! delete last character and erase it from screen
       if (cur_sz > 0) {
         msg_buf[cur_sz--] = '\0';
-        mvwdelch(ui_window, start_y, start_x + cur_sz - 1);
+        wmove(ui_window, start_y, start_x + cur_sz);
+        wdelch(ui_window);
+        // mvwdelch(ui_window, start_y, start_x + cur_sz);
       }
     } else {
       msg_buf[cur_sz++] = c;
