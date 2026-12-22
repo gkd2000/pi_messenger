@@ -114,7 +114,13 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
       if (ui_received == NEW_USER_INPUT) {
         build_and_send_message(ui_win, other_pi_ts_name, DEFAULT_PORT, input_msg);
       }
-      show_msg_display(Displayed_Msg, ui_panel, log);
+      if (logs_visible) {
+        hide_panel(ui_panel);
+        update_panels();
+        doupdate();
+      } else {
+        show_msg_display(Displayed_Msg, ui_panel, log);
+      }
     } else if (c == 'l' || c == 'L') {
       logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log)
                    : show_log_window(&scroll_top, log);
