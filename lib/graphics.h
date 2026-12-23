@@ -23,6 +23,11 @@ typedef struct {
   int frame_w;
 } LOGWINDOW;
 
+typedef struct {
+  PANEL *ui_panel;
+  LOGWINDOW *log;
+} DSP_MSG_ARGS;
+
 /* Function signatures */
 void Setup_Graphics(LOGWINDOW *log);
 void Start_Graphics(LOGWINDOW *log);

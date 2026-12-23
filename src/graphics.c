@@ -4,12 +4,7 @@
 #define MY_GREEN 17
 
 extern char Displayed_Msg[];
-
 extern char *other_pi_ts_name;
-
-// TODO: if you are displaying the log window and the input window and then you
-// hit esc, it closes the log window too, but then the program still thinks the
-// log window is displayed, so you have to press 'l' twice to see logs again.
 
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible);
@@ -21,6 +16,8 @@ static void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
 static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
+static void *check_message_update(void *arg);
+static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
@@ -91,7 +88,59 @@ void Start_Graphics(LOGWINDOW *log) {
   show_msg_display(displayed_msg, ui_panel, log);
   strncpy (Displayed_Msg, displayed_msg, MAX_MESSAGE_LENGTH);
 
+  pthread_t check_msg_update_tid;
+  DSP_MSG_ARGS dsp_msg_args = {ui_panel, log};
+  pthread_create(&check_msg_update_tid, NULL, check_message_update,
+                 &dsp_msg_args);
+
   graphics_loop(ui_win, ui_panel, log);
+}
+
+static void *check_message_update(void *arg) {
+  DSP_MSG_ARGS panels;
+  if (arg != NULL) {
+    panels = *((DSP_MSG_ARGS *) arg);
+  }
+
+  char prev_msg[MAX_MESSAGE_LENGTH];
+  strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
+
+  struct timespec ts;
+  ts.tv_sec = 0;
+  ts.tv_nsec = 500000000L;
+
+  while (true) {
+    if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
+      perform_msg_update(panels.ui_panel, panels.log);
+    }
+    nanosleep(&ts, NULL);
+  }
+
+  return NULL;
+}
+
+static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
+  // Neither visible: center of screen
+  // Both visible: bottom of screen (must close UI before logs)
+  // only UI: top
+  // only logs: bottom
+  bool ui_visible = !panel_hidden(ui_panel);
+  bool log_visible = !panel_hidden(log->pan);
+
+  erase();
+  if (log_visible) {
+    // Update bottom of screen
+    mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    update_panels();
+    doupdate();
+  } else if (ui_visible) {
+    // Update top of screen
+    mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    update_panels();
+    doupdate();
+  } else {
+    show_msg_display(Displayed_Msg, ui_panel, log);
+  }
 }
 
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
@@ -99,6 +148,9 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
   char input_msg[MAX_MESSAGE_LENGTH];
   bool logs_visible = FALSE;
   int ui_received = NO_USER_INPUT;
+  // Make getch() time out so that we can check if the message display needs
+  // to be updated. Note this only applies to stdscr
+  timeout(10);
 
   // GENIUS: initialize a variable to keep track of the scroll state
   int scroll_top = 0;
