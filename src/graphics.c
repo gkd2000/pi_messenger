@@ -100,6 +100,8 @@ static void *check_message_update(void *arg) {
   DSP_MSG_ARGS panels;
   if (arg != NULL) {
     panels = *((DSP_MSG_ARGS *) arg);
+  } else {
+    return NULL;
   }
 
   char prev_msg[MAX_MESSAGE_LENGTH];
@@ -111,6 +113,7 @@ static void *check_message_update(void *arg) {
 
   while (true) {
     if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
+      logft(INFO, "New message detected! Updating display.");
       perform_msg_update(panels.ui_panel, panels.log);
     }
     nanosleep(&ts, NULL);
@@ -124,6 +127,9 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   // Both visible: bottom of screen (must close UI before logs)
   // only UI: top
   // only logs: bottom
+  if (ui_panel == NULL || log == NULL) {
+    return;
+  }
   bool ui_visible = !panel_hidden(ui_panel);
   bool log_visible = !panel_hidden(log->pan);
 
