@@ -115,6 +115,7 @@ static void *check_message_update(void *arg) {
     if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
       logft(INFO, "New message detected! Updating display.");
       perform_msg_update(panels.ui_panel, panels.log);
+      strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
     }
     nanosleep(&ts, NULL);
   }
