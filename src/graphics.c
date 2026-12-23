@@ -138,14 +138,14 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   if (log_visible) {
     // Update bottom of screen
     // update_panels();
-    mv(LINES * 3 / 4, 0);
+    move(LINES * 3 / 4, 0);
     clrtoeol();
     mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else if (ui_visible) {
     // Update top of screen
-    mv(LINES / 4, 0);
+    move(LINES / 4, 0);
     clrtoeol();
     mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
