@@ -137,8 +137,9 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   erase();
   if (log_visible) {
     // Update bottom of screen
-    mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
+    mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    // update_panels();
     doupdate();
   } else if (ui_visible) {
     // Update top of screen
