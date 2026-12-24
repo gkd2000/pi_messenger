@@ -31,6 +31,7 @@ static void wrap_msg();
 static void traverse_lines_and_write(int y_center);
 static void clear_prev_lines(int y_center, int num_lines);
 static void init_usage(WINDOW *win);
+static void random_color_generator(int color_id);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
@@ -96,49 +97,42 @@ void Start_Graphics(LOGWINDOW *log) {
     Green,
     Bubblegum_Tint,
     Darth_Red,
-    Navy,
-    Golden_Pollen,
     Toffee_Brown,
     Light_Bronze,
-    Midnight_Violet,
-    Tomato,
     Blackberry_Cream,
     Soft_Blush,
-    Pumpkin_Spice,
-    Muted_Teal,
     Charcoal,
     Cotton_Candy,
     Forest_Green,
     Lime,
   };
 
+  srand(time(NULL));
+  random_color_generator(RAND_FOREGROUND_COLOR_ID);
+  random_color_generator(RAND_BACKGROUND_COLOR_ID);
+
   init_color(Blue, 23, 795, 1000);
   init_color(Green, 136, 856, 136);
   init_color(Bubblegum_Tint, 1000, 510, 627);
   init_color(Darth_Red, 510, 0, 0);
-  init_color(Navy, 274, 301, 466);
-  init_color(Golden_Pollen, 1000, 784, 341);
   init_color(Toffee_Brown, 619, 384, 250);
   init_color(Light_Bronze, 870, 643, 494);
-  init_color(Midnight_Violet, 211, 113, 180);
-  init_color(Tomato, 941, 396, 262);
   init_color(Blackberry_Cream, 290, 98, 258);
   init_color(Soft_Blush, 960, 866, 866);
-  init_color(Pumpkin_Spice, 1000, 403, 0);
-  init_color(Muted_Teal, 494, 690, 607);
   init_color(Charcoal, 325, 301, 337);
   init_color(Cotton_Candy, 1000, 600, 694);
   init_color(Forest_Green, 27, 333, 231);
   init_color(Lime, 807, 831, 415);
 
-  // Define the foreground and background color pair, apply it to the entire screen background
+  // Define some default color palettes
   init_pair(1, Charcoal, Cotton_Candy);
-  init_pair(2, Blue, COLOR_BLACK); // keep
-  init_pair(3, Green, COLOR_BLACK); // keep
-  init_pair(4, Bubblegum_Tint, Darth_Red); // keep
-  init_pair(5, Light_Bronze, Toffee_Brown); // i like it
-  init_pair(6, Soft_Blush, Blackberry_Cream); // yayyyy!
+  init_pair(2, Blue, COLOR_BLACK);
+  init_pair(3, Green, COLOR_BLACK);
+  init_pair(4, Bubblegum_Tint, Darth_Red);
+  init_pair(5, Light_Bronze, Toffee_Brown);
+  init_pair(6, Soft_Blush, Blackberry_Cream);
   init_pair(7, Lime, Forest_Green);
+  init_pair(RAND_PAIR_ID, RAND_FOREGROUND_COLOR_ID, RAND_BACKGROUND_COLOR_ID);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
@@ -169,6 +163,28 @@ void Start_Graphics(LOGWINDOW *log) {
                  &dsp_msg_args);
 
   graphics_loop(ui_win, ui_panel, log, usage_win, usage_panel);
+}
+
+static void random_color_generator(int color_id) {
+  int r = rand() % 1001;
+  int b = rand() % 1001;
+  int g = rand() % 1001;
+  char *color_id_txt;
+  switch(color_id) {
+    case RAND_BACKGROUND_COLOR_ID:
+      color_id_txt = "background";
+      break;
+    case RAND_FOREGROUND_COLOR_ID:
+      color_id_txt = "foreground";
+      break;
+    default:
+      color_id_txt = "unknown purpose";
+      break;
+  }
+  logft(INFO, "Generating %s color with r: %d, b: %d, g: %d",
+        color_id_txt, r, b, g);
+
+  init_color(color_id, r, b, g);
 }
 
 static void init_usage(WINDOW *win) {
@@ -355,9 +371,15 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log,
     } else if (logs_visible && (c == KEY_UP || c == KEY_DOWN)) {
       scroll_log_window(c, &scroll_top, log);
     } else if (c == 'C' || c == 'c') {
-      cur_color = (cur_color % NUM_COLOR_SCHEMES) + 1;
+      cur_color = (cur_color % RAND_PAIR_ID) + 1;
       bkgd(COLOR_PAIR(cur_color));
       wbkgd(usage_win, COLOR_PAIR(cur_color));
+    } else if (c == 'r' || c == 'R') {
+      random_color_generator(RAND_FOREGROUND_COLOR_ID);
+      random_color_generator(RAND_BACKGROUND_COLOR_ID);
+      bkgd(COLOR_PAIR(RAND_PAIR_ID));
+      wbkgd(usage_win, COLOR_PAIR(RAND_PAIR_ID));
+      cur_color = RAND_PAIR_ID;
     } else if (c == 'u' || c == 'U') {
       if (panel_hidden(usage_panel) && !logs_visible) {
         show_panel(usage_panel);
