@@ -94,7 +94,7 @@ void Start_Graphics(LOGWINDOW *log) {
   enum {
     Blue = 20,
     Green,
-    Pale_Pink,
+    Bubblegum_Tint,
     Darth_Red,
     Navy,
     Golden_Pollen,
@@ -105,12 +105,13 @@ void Start_Graphics(LOGWINDOW *log) {
     Blackberry_Cream,
     Soft_Blush,
     Pumpkin_Spice,
-    Muted_Teal
+    Muted_Teal,
+    Charcoal
   };
 
   init_color(Blue, 23, 795, 1000);
   init_color(Green, 136, 856, 136);
-  init_color(Pale_Pink, 1000, 510, 627);
+  init_color(Bubblegum_Tint, 1000, 510, 627);
   init_color(Darth_Red, 510, 0, 0);
   init_color(Navy, 274, 301, 466);
   init_color(Golden_Pollen, 1000, 784, 341);
@@ -122,19 +123,15 @@ void Start_Graphics(LOGWINDOW *log) {
   init_color(Soft_Blush, 960, 866, 866);
   init_color(Pumpkin_Spice, 1000, 403, 0);
   init_color(Muted_Teal, 494, 690, 607);
+  init_color(Charcoal, 325, 301, 337);
 
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, Darth_Red, Pale_Pink);
-  init_pair(2, Blue, COLOR_BLACK);
-  init_pair(3, Green, COLOR_BLACK);
-  init_pair(4, Pale_Pink, Darth_Red);
-  init_pair(5, Golden_Pollen, Navy);
-  init_pair(6, Light_Bronze, Toffee_Brown);
-  init_pair(7, Midnight_Violet, Tomato);
-  init_pair(8, Blackberry_Cream, Soft_Blush);
-  init_pair(9, Soft_Blush, Blackberry_Cream);
-  init_pair(10, Pumpkin_Spice, Muted_Teal);
-  init_pair(11, Muted_Teal, Pumpkin_Spice);
+  init_pair(1, Charcoal, Bubblegum_Tint);
+  init_pair(2, Blue, COLOR_BLACK); // keep
+  init_pair(3, Green, COLOR_BLACK); // keep
+  init_pair(4, Bubblegum_Tint, Darth_Red); // keep
+  init_pair(5, Light_Bronze, Toffee_Brown); // i like it
+  init_pair(6, Soft_Blush, Blackberry_Cream); // yayyyy!
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
