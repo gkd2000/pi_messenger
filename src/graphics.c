@@ -5,6 +5,8 @@
 
 extern char Displayed_Msg[];
 extern char *other_pi_ts_name;
+extern pthread_mutex_t Msg_Lock;
+extern pthread_cond_t New_Msg_To_Show;
 
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible);
@@ -107,20 +109,26 @@ static void *check_message_update(void *arg) {
     return NULL;
   }
 
-  char prev_msg[MAX_MESSAGE_LENGTH];
-  strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
+  // char prev_msg[MAX_MESSAGE_LENGTH];
+  // strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
 
-  struct timespec ts;
-  ts.tv_sec = 0;
-  ts.tv_nsec = 500000000L;
+  // struct timespec ts;
+  // ts.tv_sec = 0;
+  // ts.tv_nsec = 500000000L;
 
   while (true) {
-    if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
-      logft(INFO, "New message detected! Updating display.");
-      perform_msg_update(panels.ui_panel, panels.log);
-      strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
-    }
-    nanosleep(&ts, NULL);
+    pthread_mutex_lock(&Msg_Lock);
+    // release the mutex and wait. Upon return, the mutex will be locked again and owned by this thread
+    pthread_cond_wait(&New_Msg_To_Show, &Msg_Lock);
+    perform_msg_update(panels.ui_panel, panels.log);
+    pthread_mutex_unlock(&Msg_Lock);
+
+    // if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
+    //   logft(INFO, "New message detected! Updating display.");
+    //   perform_msg_update(panels.ui_panel, panels.log);
+    //   strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
+    // }
+    // nanosleep(&ts, NULL);
   }
 
   return NULL;
@@ -165,7 +173,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
   int ui_received = NO_USER_INPUT;
   // Make getch() time out so that we can check if the message display needs
   // to be updated. Note this only applies to stdscr
-  timeout(10);
+  // timeout(10);
 
   // GENIUS: initialize a variable to keep track of the scroll state
   int scroll_top = 0;
@@ -200,6 +208,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
 }
 
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text) {
+  static int msg_id = 0;
   // Turn the message text into a message_t struct
   const size_t msg_len = strlen(msg_text);
   logft(INFO, "allocating memory for a message of length %d", msg_len);
@@ -209,19 +218,17 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
   wprintw(m_win, "\n");
   message_t *msg = malloc(sizeof(message_t) + msg_len * sizeof(char));
   if (!msg) {
-    // TODO: ask Vincent if we need this
     logperrf("`malloc` call failed");
     logft(ERROR, "abandoning message send");
     wprintw(m_win, "Failed to allocate memory for the message (something is catastrophically wrong).");
     update_panels();
     doupdate();
   }
-  msg->id = 0; //TODO: increment this for each new message
+  msg->id = msg_id++;
   msg->len = msg_len;
   memcpy (msg->data, msg_text, msg_len);
 
   if (Deliver_Message(hostname, port, msg) == 0) {
-    // BUG: sometimes with the -v flag, this message does not print the first time a message is sent
     wprintw(m_win, "Message successfully sent! Press any key to continue.");
   } else {
     // TODO: what do we do in this case?

@@ -124,8 +124,7 @@ static int receive_message(int peer_fd, uint8_t *bs_buff, size_t bs_buff_sz, mes
     logft(ERROR, "failed to parse the message");
     return -1;
   }
-  logft(INFO, "message length: %d, message id: %d, message contents on next line:", msg_out->len, msg_out->id);
-  logft(INFO, "%.*s", msg_out->len, msg_out->data);
+  logft(INFO, "message length: %d, message id: %d", msg_out->len, msg_out->id);
   return 0;
 }
 

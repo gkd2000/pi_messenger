@@ -1,6 +1,8 @@
 #include <common.h>
 
 char Displayed_Msg[MAX_MESSAGE_LENGTH];
+pthread_mutex_t Msg_Lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t New_Msg_To_Show = PTHREAD_COND_INITIALIZER;
 
 static size_t get_message_size(message_t *m) {
   return (sizeof(*m) + m->len * sizeof(m->data[0]));
@@ -137,6 +139,14 @@ int Deliver_Message(char *hostname, int port, message_t *m) {
 }
 
 void Update_Displayed_Msg(char *new_msg, int new_msg_len) {
+  // Lock before updating Displayed_Msg
+  pthread_mutex_lock(&Msg_Lock);
+
+  // Update message
   memcpy (Displayed_Msg, new_msg, new_msg_len);
   Displayed_Msg[new_msg_len] = '\0';
+
+  pthread_cond_signal(&New_Msg_To_Show);
+
+  pthread_mutex_unlock(&Msg_Lock);
 }
