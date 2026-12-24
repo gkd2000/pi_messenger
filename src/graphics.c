@@ -1,6 +1,6 @@
 #include <graphics.h>
 
-#define MY_BLUE 8
+#define MY_BLUE 20
 
 extern char Displayed_Msg[];
 extern char *other_pi_ts_name;
