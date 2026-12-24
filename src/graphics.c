@@ -97,7 +97,11 @@ void Start_Graphics(LOGWINDOW *log) {
     Pale_Pink,
     Darth_Red,
     Navy,
-    Golden_Pollen
+    Golden_Pollen,
+    Toffee_Brown,
+    Light_Bronze,
+    Midnight_Violet,
+    Tomato
   };
 
   init_color(Blue, 23, 795, 1000);
@@ -106,6 +110,10 @@ void Start_Graphics(LOGWINDOW *log) {
   init_color(Darth_Red, 510, 0, 0);
   init_color(Navy, 274, 301, 466);
   init_color(Golden_Pollen, 1000, 784, 341);
+  init_color(Toffee_Brown, 619, 384, 250);
+  init_color(Light_Bronze, 870, 643, 494);
+  init_color(Midnight_Violet, 211, 113, 180);
+  init_color(Tomato, 941, 396, 262);
 
   // Define the foreground and background color pair, apply it to the entire screen background
   init_pair(1, Darth_Red, Pale_Pink);
@@ -113,7 +121,8 @@ void Start_Graphics(LOGWINDOW *log) {
   init_pair(3, Green, COLOR_BLACK);
   init_pair(4, Pale_Pink, Darth_Red);
   init_pair(5, Golden_Pollen, Navy);
-  init_pair(6, Navy, Golden_Pollen);
+  init_pair(6, Light_Bronze, Toffee_Brown);
+  init_pair(7, Midnight_Violet, Tomato);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
