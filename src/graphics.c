@@ -131,10 +131,7 @@ void Start_Graphics(LOGWINDOW *log) {
 }
 
 static void init_usage(WINDOW *win) {
-  // char *usage1 = "Press 'l' to hide/show logs";
-  // char *usage2 = "Press 'F1' to quit";
-  // char *usage3 = "Press 'c' to change color scheme";
-  // char *usage4 = "Press 'u' to hide/show usage";
+  wbkgd(win, COLOR_PAIR(1));
 
   char *usages[] = {
     "Press 'l' to hide/show logs",
