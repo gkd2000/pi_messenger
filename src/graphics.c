@@ -25,7 +25,6 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log, WINDO
 static void show_log_window(int* scroll_top, LOGWINDOW *log);
 static void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
-static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 static void *check_message_update(void *arg);
 static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
@@ -105,6 +104,7 @@ void Start_Graphics(LOGWINDOW *log) {
   int y_start = LINES / 2;
   WINDOW *ui_win = newwin(LINES - y_start, COLS, y_start, 0);
   keypad(ui_win, TRUE);
+  scrollok(ui_win, TRUE);
   PANEL *ui_panel = new_panel(ui_win);
 
   // Set up a window in the bottom left corner of the screen, for usage
@@ -457,17 +457,9 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_vi
     traverse_lines_and_write(LINES / 4);
   }
 
-  reset_prompt_window(prompt_win);
-  show_panel(ui_panel);
-  update_panels();
-  doupdate();
-}
-
-// Resets the prompt window to just display the message prompt, e.g. after the user has
-// answered "N" to the "send message?" prompt. Assumes the panel is already displayed
-static void reset_prompt_window(WINDOW *prompt_win) {
   werase(prompt_win);
-  mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
+  mvwprintw(prompt_win, 1, 0, "Start typing your message: ");
+  show_panel(ui_panel);
   update_panels();
   doupdate();
 }
@@ -476,10 +468,6 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char;
   char candidate_msg[MAX_MESSAGE_LENGTH];
 
-  // Listen for a single character so that the user may escape out of the prompt
-  // without pressing enter, which is not intuitive. Stitch the actual input string
-  // back together, if one was given.
-  // while (collect_chars(prompt_win, candidate_msg, sizeof(candidate_msg)) != KEY_ESC) {
   wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg));
   wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
   update_panels();
@@ -497,42 +485,4 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   } else {
     return NO_USER_INPUT;
   }
-}
-
-// FIX: because i am collecting charaters with wgetch() to allow the user to escape
-// at any time, backspace does not work. Either handle that on its own or see about
-// using forms, which may or may not be well-suited but does also handle arrow keys
-static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
-  noecho(); // Disable echo, we will be the echo-ers
-  curs_set(1);
-  int cur_sz = 0;
-  int c;
-  int start_x, start_y;
-  getyx(ui_window, start_y, start_x);
-  while ((c = wgetch(ui_window)) != KEY_ESC && c != '\n' && cur_sz < msg_buf_sz) {
-    if (c == KEY_BACKSPACE || c == 127 || c == '\b') {
-      // Backspace!! delete last character and erase it from screen
-      if (cur_sz > 0) {
-        msg_buf[cur_sz--] = '\0';
-        mvwdelch(ui_window, start_y, start_x + cur_sz);
-        wnoutrefresh(ui_window);
-      }
-    } else {
-      msg_buf[cur_sz++] = c;
-      waddch(ui_window, c);
-    }
-    update_panels();
-    doupdate();
-  }
-
-  if (cur_sz == msg_buf_sz) {
-    msg_buf[msg_buf_sz - 1] = '\0';
-  } else {
-    msg_buf[cur_sz] = '\0';
-  }
-  waddch(ui_window, '\n');
-  echo();
-
-  // Return the last character read
-  return c;
 }
