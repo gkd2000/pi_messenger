@@ -93,18 +93,21 @@ void Start_Graphics(LOGWINDOW *log) {
 
   enum {
     Blue = 20,
-    Gray,
-    Green
+    Green,
+    Pale_Pink,
+    Darth_Red
   };
 
   init_color(Blue, 23, 795, 1000);
-  init_color(Gray, 396, 396, 396);
   init_color(Green, 136, 856, 136);
+  init_color(Pale_Pink, 1000, 510, 627);
+  init_color(Darth_Red, 510, 0, 0);
 
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, Blue, Gray);
+  init_pair(1, Darth_Red, Pale_Pink);
   init_pair(2, Blue, COLOR_BLACK);
-  init_pair(3, Green, Gray);
+  init_pair(3, Green, COLOR_BLACK);
+  init_pair(4, Darth_Red, Pale_Pink);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
