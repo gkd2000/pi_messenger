@@ -25,7 +25,6 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log, WINDO
 static void show_log_window(int* scroll_top, LOGWINDOW *log);
 static void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
-static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 static void *check_message_update(void *arg);
 static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
 static void wrap_msg();
@@ -92,12 +91,20 @@ void Start_Graphics(LOGWINDOW *log) {
   }
   start_color();
 
-  init_color(MY_BLUE, 23, 795, 1000);
+  enum {
+    Blue = 20,
+    Gray,
+    Green
+  };
+
+  init_color(Blue, 23, 795, 1000);
+  init_color(Gray, 396, 396, 396);
+  init_color(Green, 136, 856, 136);
 
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, COLOR_BLACK, MY_BLUE);
-  init_pair(2, MY_BLUE, COLOR_BLACK);
-  init_pair(3, COLOR_WHITE, MY_BLUE);
+  init_pair(1, Blue, Gray);
+  init_pair(2, Blue, COLOR_BLACK);
+  init_pair(3, Green, Gray);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input

@@ -12,6 +12,7 @@
 #define NO_USER_INPUT  0
 #define NUM_COLOR_SCHEMES 3
 #define MY_BLUE 20
+#define MY_GRAY 21
 #define USAGE_LINES 4
 
 /* Structure definitions */
