@@ -228,7 +228,7 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
 
   update_panels();
   doupdate();
-  noecho(); getch(); echo();
+  noecho(); wgetch(m_win); echo();
   curs_set(0);
 }
 
