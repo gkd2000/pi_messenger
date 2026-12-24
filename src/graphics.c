@@ -531,16 +531,13 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_vi
 
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   char confirm_char[2];
-  // char candidate_msg[MAX_MESSAGE_LENGTH];
 
   wgetnstr(prompt_win, msg, max_msg_sz);
   wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", msg);
   update_panels();
   doupdate();
-  logft(INFO, "1 msg: %s, length %d", msg, strlen(msg));
 
   wgetnstr(prompt_win, confirm_char, 1);
-  logft(INFO, "2 msg: %s, length %d", msg, strlen(msg));
   while (*confirm_char != 'y' && *confirm_char != 'Y' &&
          *confirm_char != 'n' && *confirm_char != 'N') {
     wprintw(prompt_win, "Please enter y or n: ");
@@ -548,10 +545,8 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
     doupdate();
     wgetnstr(prompt_win, confirm_char, 1);
   }
-  logft(INFO, "3 msg: %s, length %d", msg, strlen(msg));
 
   if (*confirm_char == 'y' || *confirm_char == 'Y') {
-    logft(INFO, "msg contains %s", msg);
     return NEW_USER_INPUT;
   } else {
     return NO_USER_INPUT;
