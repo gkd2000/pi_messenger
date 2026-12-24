@@ -439,10 +439,6 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
   doupdate();
 }
 
-// static void show_usage() {
-
-// }
-
 // Writes the lines in Msg_Print_Details to stdscr. Assumes that the previous
 // text on stdscr has been cleared
 static void traverse_lines_and_write(int y_center) {
@@ -486,7 +482,8 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
   update_panels();
   doupdate();
-  while ((confirm_char = wgetch(prompt_win)) != 'y' && confirm_char != 'Y' &&
+  while ((confirm_char = wgetnstr(prompt_win, &confirm_char, 1)) != 'y' &&
+          confirm_char != 'Y' &&
           confirm_char != 'n' && confirm_char != 'N') {
     wprintw(prompt_win, "\nPlease enter y or n: ");
     update_panels();
