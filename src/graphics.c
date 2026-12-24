@@ -95,19 +95,25 @@ void Start_Graphics(LOGWINDOW *log) {
     Blue = 20,
     Green,
     Pale_Pink,
-    Darth_Red
+    Darth_Red,
+    Navy,
+    Golden_Pollen
   };
 
   init_color(Blue, 23, 795, 1000);
   init_color(Green, 136, 856, 136);
   init_color(Pale_Pink, 1000, 510, 627);
   init_color(Darth_Red, 510, 0, 0);
+  init_color(Navy, 274, 301, 466);
+  init_color(Golden_Pollen, 1000, 784, 341);
 
   // Define the foreground and background color pair, apply it to the entire screen background
   init_pair(1, Darth_Red, Pale_Pink);
   init_pair(2, Blue, COLOR_BLACK);
   init_pair(3, Green, COLOR_BLACK);
   init_pair(4, Pale_Pink, Darth_Red);
+  init_pair(5, Golden_Pollen, Navy);
+  init_pair(6, Navy, Golden_Pollen);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
@@ -485,7 +491,7 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   wgetnstr(prompt_win, &confirm_char, 1);
   while (confirm_char != 'y' && confirm_char != 'Y' &&
          confirm_char != 'n' && confirm_char != 'N') {
-    wprintw(prompt_win, "\nPlease enter y or n: ");
+    wprintw(prompt_win, "Please enter y or n: ");
     update_panels();
     doupdate();
     wgetnstr(prompt_win, &confirm_char, 1);
