@@ -31,6 +31,8 @@ static void reset_prompt_window(WINDOW *prompt_win);
 static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz);
 static void *check_message_update(void *arg);
 static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
+static void wrap_msg();
+static void traverse_lines_and_write(int y_center);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
@@ -96,10 +98,10 @@ void Start_Graphics(LOGWINDOW *log) {
     logft(INFO, "cannot change colors");
   }
 
-  init_color(MY_BLUE, 23, 795, 1000);
+  // init_color(MY_BLUE, 23, 795, 1000);
 
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, COLOR_BLACK, MY_BLUE);
+  init_pair(1, COLOR_BLACK, COLOR_MAGENTA);
 
   // Set up a window that takes up the bottom half of the screen, for message input
   int y_start = LINES / 2;
@@ -411,7 +413,7 @@ static void traverse_lines_and_write(int y_center) {
   while (line_node != NULL)
   {
     x_pos = COLS - strlen(line_node->line_txt) / 2;
-    mv(y_pos, 0);
+    move(y_pos, 0);
     clrtoeol();
     mvprintw(y_pos, x_pos, "%s", line_node->line_txt);
     line_node = line_node->next;
