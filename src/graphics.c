@@ -200,7 +200,7 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
 }
 
 static void clear_prev_lines(int y_center, int num_lines) {
-  int y_pos = y_center - Msg_Print_Details.num_lines / 2;
+  int y_pos = y_center - num_lines / 2;
   while(num_lines > 0) {
     move(y_pos, 0);
     clrtoeol();
