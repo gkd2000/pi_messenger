@@ -71,9 +71,9 @@ void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
 // Take in log window, initialize stdscr and the panels
 void Start_Graphics(LOGWINDOW *log) {
   // Set up colors
-  if (!has_colors()) {
+  if (!has_colors()|| !can_change_color()) {
     endwin();
-    printf("Terminal does not support colors.\n");
+    printf("Terminal does not support custom colors.\n");
     return;
   }
   start_color();
