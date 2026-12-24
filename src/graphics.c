@@ -107,7 +107,7 @@ void Start_Graphics(LOGWINDOW *log) {
   init_pair(1, Darth_Red, Pale_Pink);
   init_pair(2, Blue, COLOR_BLACK);
   init_pair(3, Green, COLOR_BLACK);
-  init_pair(4, Darth_Red, Pale_Pink);
+  init_pair(4, Pale_Pink, Darth_Red);
   bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
