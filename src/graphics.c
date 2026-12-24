@@ -191,9 +191,10 @@ static void init_usage(WINDOW *win) {
   wbkgd(win, COLOR_PAIR(1));
 
   char *usages[] = {
-    "Press 'l' to hide/show logs",
     "Press 'F1' to quit",
-    "Press 'c' to change color scheme",
+    "Press 'l' to hide/show logs",
+    "Press 'c' to cycle through color schemes",
+    "Press 'r' to randomize color scheme",
     "Press 'u' to hide/show usage info"
   };
 

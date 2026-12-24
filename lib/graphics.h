@@ -13,7 +13,7 @@
 #define RAND_PAIR_ID 8 // Should always be the last color pair
 #define RAND_FOREGROUND_COLOR_ID 18
 #define RAND_BACKGROUND_COLOR_ID 19
-#define USAGE_LINES 4
+#define USAGE_LINES 5
 
 /* Structure definitions */
 typedef struct {
