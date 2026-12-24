@@ -34,7 +34,7 @@
 - There is a 1024 character limit for messages. This is a few paragraphs, and the program will probably run into issues displaying the messages before they reach 1024 characters.
 - If you send a message and the other Pi is not connected to the internet, the program will try to establish a connection with the other Pi for 1-3 minutes, and will appear to be frozen while this happens.
 - If you wish to force quit the program for any reason, you can do Ctrl+C. If this doesn't work, either keyboard input is not getting to the OS (is the keyboard on?), or the operating system itself is frozen for some reason.
-- There is a log file in the `pi_messenger` folder that you can read by typing `messengerlogs` in the terminal. It will open the top of the file, so you should type "G" (captial g) to go to the bottom to read the most recent logs. You can move with the arrow keys.
+- There is a log file in the `pi_messenger` folder that you can read by typing `messengerlogs` in the terminal. It will show the start of the file, so you should type "G" (captial g) to go to the bottom to read the most recent logs. You can move with the arrow keys. To quit, type ":q" and press enter.
 
 ## How the Messenger Program Works
 - These Pis have been added to a Tailscale network owned by Grace (but configurable by Vincent).
