@@ -407,7 +407,7 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
 }
 
 static void traverse_lines_and_write(int y_center) {
-  logf(INFO, "num_lines is %d", Msg_Print_Details.num_lines);
+  logft(INFO, "num_lines is %d", Msg_Print_Details.num_lines);
   int y_pos = y_center - Msg_Print_Details.num_lines / 2;
   int x_pos = 0;
   Line_Node_t *line_node = Msg_Print_Details.first_line;
