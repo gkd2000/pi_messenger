@@ -93,14 +93,6 @@ void Start_Graphics(LOGWINDOW *log) {
   }
   start_color();
 
-  if (can_change_color()) {
-    logft(INFO, "can change colors");
-  } else {
-    logft(INFO, "cannot change colors");
-  }
-
-  // init_color(MY_BLUE, 23, 795, 1000);
-
   // Define the foreground and background color pair, apply it to the entire screen background
   init_pair(1, COLOR_BLACK, COLOR_MAGENTA);
 
@@ -116,7 +108,6 @@ void Start_Graphics(LOGWINDOW *log) {
   Msg_Print_Details.first_line = NULL;
   Msg_Print_Details.num_lines = 0;
   wrap_msg();
-  logft(INFO, "made %d lines for welcome message", Msg_Print_Details.num_lines);
 
   show_msg_display(ui_panel, log);
 
@@ -136,26 +127,12 @@ static void *check_message_update(void *arg) {
     return NULL;
   }
 
-  // char prev_msg[MAX_MESSAGE_LENGTH];
-  // strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
-
-  // struct timespec ts;
-  // ts.tv_sec = 0;
-  // ts.tv_nsec = 500000000L;
-
   while (true) {
     pthread_mutex_lock(&Msg_Lock);
     // release the mutex and wait. Upon return, the mutex will be locked again and owned by this thread
     pthread_cond_wait(&New_Msg_To_Show, &Msg_Lock);
     perform_msg_update(panels.ui_panel, panels.log);
     pthread_mutex_unlock(&Msg_Lock);
-
-    // if (strncmp(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH) != 0) {
-    //   logft(INFO, "New message detected! Updating display.");
-    //   perform_msg_update(panels.ui_panel, panels.log);
-    //   strncpy(prev_msg, Displayed_Msg, MAX_MESSAGE_LENGTH);
-    // }
-    // nanosleep(&ts, NULL);
   }
 
   return NULL;
@@ -176,25 +153,17 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   wrap_msg();
   if (log_visible) {
     // Update bottom of screen
-    // update_panels();
-    // move(LINES * 3 / 4, 0);
-    // clrtoeol();
     clear_prev_lines(LINES * 3 / 4, prev_num_lines);
     traverse_lines_and_write(LINES * 3 / 4);
-    // mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else if (ui_visible) {
     // Update top of screen
-    // move(LINES / 4, 0);
-    // clrtoeol();
     clear_prev_lines(LINES / 4, prev_num_lines);
     traverse_lines_and_write(LINES / 4);
-    // mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else {
-    // clear_prev_lines(LINES / 2, prev_num_lines);
     show_msg_display(ui_panel, log);
   }
 }
@@ -424,7 +393,6 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
 }
 
 static void traverse_lines_and_write(int y_center) {
-  logft(INFO, "num_lines is %d", Msg_Print_Details.num_lines);
   int y_pos = y_center - Msg_Print_Details.num_lines / 2;
   int x_pos = 0;
   Line_Node_t *line_node = Msg_Print_Details.first_line;
