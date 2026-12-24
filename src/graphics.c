@@ -33,6 +33,7 @@ static void *check_message_update(void *arg);
 static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
 static void wrap_msg();
 static void traverse_lines_and_write(int y_center);
+static void clear_prev_lines(int y_center, int num_lines);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
@@ -170,6 +171,7 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   }
   bool ui_visible = !panel_hidden(ui_panel);
   bool log_visible = !panel_hidden(log->pan);
+  int prev_num_lines = Msg_Print_Details.num_lines;
 
   wrap_msg();
   if (log_visible) {
@@ -177,6 +179,7 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
     // update_panels();
     // move(LINES * 3 / 4, 0);
     // clrtoeol();
+    clear_prev_lines(LINES * 3 / 4, prev_num_lines);
     traverse_lines_and_write(LINES * 3 / 4);
     // mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
@@ -185,12 +188,23 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
     // Update top of screen
     // move(LINES / 4, 0);
     // clrtoeol();
+    clear_prev_lines(LINES / 4, prev_num_lines);
     traverse_lines_and_write(LINES / 4);
     // mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else {
+    // clear_prev_lines(LINES / 2, prev_num_lines);
     show_msg_display(ui_panel, log);
+  }
+}
+
+static void clear_prev_lines(int y_center, int num_lines) {
+  int y_pos = y_center - Msg_Print_Details.num_lines / 2;
+  while(num_lines > 0) {
+    move(y_pos, 0);
+    clrtoeol();
+    num_lines--;
   }
 }
 
@@ -416,8 +430,8 @@ static void traverse_lines_and_write(int y_center) {
   while (line_node != NULL)
   {
     x_pos = (COLS - strlen(line_node->line_txt)) / 2;
-    move(y_pos, 0);
-    clrtoeol();
+    // move(y_pos, 0);
+    // clrtoeol();
     mvprintw(y_pos, x_pos, "%s", line_node->line_txt);
     line_node = line_node->next;
     y_pos++;
