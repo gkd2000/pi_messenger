@@ -21,7 +21,7 @@ Msg_Print_Details_t Msg_Print_Details;
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible);
 static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log);
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
-static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log, WINDOW *usage_win, PANEL *usage_panel);
 static void show_log_window(int* scroll_top, LOGWINDOW *log);
 static void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log);
 static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char *msg_text);
@@ -32,13 +32,14 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log);
 static void wrap_msg();
 static void traverse_lines_and_write(int y_center);
 static void clear_prev_lines(int y_center, int num_lines);
+static void init_usage(WINDOW *win);
 
 // Get ncurses variables initialized. Set up log window so that other startup
 // details can be logged
 void Setup_Graphics(LOGWINDOW *log) {
   initscr();
   set_escdelay(25); // do not wait very long after an escape character before interpreting as a full sequence
-  // main_panel = new_panel(stdscr); // create a panel for stdscrn; future panels will be on top of this one
+
   log->log_lines = LOG_SCROLLBACK;
   log->frame_h = LINES/2;
   log->frame_w = COLS;
@@ -48,6 +49,7 @@ void Setup_Graphics(LOGWINDOW *log) {
   log->log_h = log->frame_h - 2;
   log->pad = newpad(log->log_lines, log->pad_w);
   scrollok(log->pad, TRUE);
+
   update_panels();
   doupdate();
   cbreak(); // disable terminal line buffering
@@ -105,6 +107,12 @@ void Start_Graphics(LOGWINDOW *log) {
   keypad(ui_win, TRUE);
   PANEL *ui_panel = new_panel(ui_win);
 
+  // Set up a window in the bottom left corner of the screen, for usage
+  WINDOW *usage_win = newwin(USAGE_LINES, COLS, LINES - USAGE_LINES, 0);
+  PANEL *usage_panel = new_panel(usage_win);
+  hide_panel(usage_panel);
+  init_usage(usage_win);
+
   // Display a generic message
   char *displayed_msg = "Welcome! Press space key to start sending a message :)";
   strncpy (Displayed_Msg, displayed_msg, MAX_MESSAGE_LENGTH);
@@ -119,7 +127,25 @@ void Start_Graphics(LOGWINDOW *log) {
   pthread_create(&check_msg_update_tid, NULL, check_message_update,
                  &dsp_msg_args);
 
-  graphics_loop(ui_win, ui_panel, log);
+  graphics_loop(ui_win, ui_panel, log, usage_win, usage_panel);
+}
+
+static void init_usage(WINDOW *win) {
+  // char *usage1 = "Press 'l' to hide/show logs";
+  // char *usage2 = "Press 'F1' to quit";
+  // char *usage3 = "Press 'c' to change color scheme";
+  // char *usage4 = "Press 'u' to hide/show usage";
+
+  char *usages[] = {
+    "Press 'l' to hide/show logs",
+    "Press 'F1' to quit",
+    "Press 'c' to change color scheme",
+    "Press 'u' to hide/show usage"
+  };
+
+  for (int y = 0; y < USAGE_LINES; y++) {
+    mvwprintw(win, y, 0, "%s", usages[y]);
+  }
 }
 
 static void *check_message_update(void *arg) {
@@ -252,7 +278,8 @@ static void wrap_msg() {
   Msg_Print_Details.num_lines++;
 }
 
-static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
+static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log,
+                          WINDOW *usage_win, PANEL *usage_panel) {
   int c;
   char input_msg[MAX_MESSAGE_LENGTH];
   bool logs_visible = FALSE;
@@ -288,6 +315,15 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
     } else if (c == 'C' || c == 'c') {
       cur_color = (cur_color % NUM_COLOR_SCHEMES) + 1;
       bkgd(COLOR_PAIR(cur_color));
+      wbkgd(usage_win, COLOR_PAIR(cur_color));
+    } else if (c == 'u' || c == 'U') {
+      if (panel_hidden(usage_panel)) {
+        show_panel(usage_panel);
+      } else {
+        hide_panel(usage_panel);
+      }
+      update_panels();
+      doupdate();
     }
   }
   Cleanup_Graphics(ui_win, ui_panel, log);
@@ -376,8 +412,7 @@ void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log) {
 }
 
 static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
-  char *instructions1 = "Press 'l' to hide/show logs";
-  char *instructions2 = "Press 'F1' to quit";
+  char *usage_msg = "Press 'u' to hide/show usage";
   erase();
   noecho();
   curs_set(0);
@@ -386,13 +421,16 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
   hide_panel(log->pan);
 
   traverse_lines_and_write(LINES / 2);
-  mvprintw(LINES - 2, 0, "%s", instructions1);
-  mvprintw(LINES - 1, 0, "%s", instructions2);
+  mvprintw(LINES - 1, 0, "%s", usage_msg);
 
   // Refresh stdscr
   update_panels();
   doupdate();
 }
+
+// static void show_usage() {
+
+// }
 
 // Writes the lines in Msg_Print_Details to stdscr. Assumes that the previous
 // text on stdscr has been cleared
