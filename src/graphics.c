@@ -407,12 +407,13 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
 }
 
 static void traverse_lines_and_write(int y_center) {
+  logf(INFO, "num_lines is %d", Msg_Print_Details.num_lines);
   int y_pos = y_center - Msg_Print_Details.num_lines / 2;
   int x_pos = 0;
   Line_Node_t *line_node = Msg_Print_Details.first_line;
   while (line_node != NULL)
   {
-    x_pos = COLS - strlen(line_node->line_txt) / 2;
+    x_pos = (COLS - strlen(line_node->line_txt)) / 2;
     move(y_pos, 0);
     clrtoeol();
     mvprintw(y_pos, x_pos, "%s", line_node->line_txt);
