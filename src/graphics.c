@@ -479,33 +479,24 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   // Listen for a single character so that the user may escape out of the prompt
   // without pressing enter, which is not intuitive. Stitch the actual input string
   // back together, if one was given.
-  while (collect_chars(prompt_win, candidate_msg, sizeof(candidate_msg)) != KEY_ESC) {
-    wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
+  // while (collect_chars(prompt_win, candidate_msg, sizeof(candidate_msg)) != KEY_ESC) {
+  wgetnstr(prompt_win, candidate_msg, sizeof(candidate_msg));
+  wprintw(prompt_win, "You entered: %s\nSend it? [y/n] ", candidate_msg);
+  update_panels();
+  doupdate();
+  while ((confirm_char = wgetch(prompt_win)) != 'y' && confirm_char != 'Y' &&
+          confirm_char != 'n' && confirm_char != 'N') {
+    wprintw(prompt_win, "\nPlease enter y or n: ");
     update_panels();
     doupdate();
-    while ((confirm_char = wgetch(prompt_win)) != 'y' && confirm_char != 'Y' &&
-           confirm_char != 'n' && confirm_char != 'N' &&
-           confirm_char != KEY_ESC) {
-      wprintw(prompt_win, "\nPlease enter y or n: ");
-      update_panels();
-      doupdate();
-    }
-
-    switch(confirm_char) {
-      case 'y':
-      case 'Y':
-        strncpy (msg, candidate_msg, max_msg_sz);
-        return NEW_USER_INPUT;
-      case 'n':
-      case 'N':
-        reset_prompt_window(prompt_win);
-        break;
-      case KEY_ESC:
-        return NO_USER_INPUT;
-    }
   }
 
-  return NO_USER_INPUT;
+  if (confirm_char == 'y' || confirm_char == 'Y') {
+    strncpy (msg, candidate_msg, max_msg_sz);
+    return NEW_USER_INPUT;
+  } else {
+    return NO_USER_INPUT;
+  }
 }
 
 // FIX: because i am collecting charaters with wgetch() to allow the user to escape
