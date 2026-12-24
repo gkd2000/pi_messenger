@@ -194,7 +194,7 @@ static void init_usage(WINDOW *win) {
     "Press 'l' to hide/show logs",
     "Press 'F1' to quit",
     "Press 'c' to change color scheme",
-    "Press 'u' to hide/show usage"
+    "Press 'u' to hide/show usage info"
   };
 
   for (int y = 0; y < USAGE_LINES; y++) {
@@ -476,7 +476,7 @@ void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log) {
 }
 
 static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
-  char *usage_msg = "Press 'u' to hide/show usage";
+  char *usage_msg = "Press 'u' to hide/show usage info";
   erase();
   noecho();
   curs_set(0);
