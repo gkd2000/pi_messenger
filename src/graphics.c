@@ -1,7 +1,6 @@
 #include <graphics.h>
 
-#define COLOR_GRAY 16
-#define MY_GREEN 17
+#define MY_BLUE 8
 
 extern char Displayed_Msg[];
 extern char *other_pi_ts_name;
@@ -79,8 +78,10 @@ void Start_Graphics(LOGWINDOW *log) {
   }
   start_color();
 
+  init_color(MY_BLUE, 23, 795, 1000);
+
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, COLOR_BLACK, COLOR_GREEN);
+  init_pair(1, COLOR_WHITE, MY_BLUE);
 
   // Set up a window that takes up the bottom half of the screen, for message input
   int y_start = LINES / 2;
