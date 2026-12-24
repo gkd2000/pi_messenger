@@ -87,7 +87,7 @@ void Start_Graphics(LOGWINDOW *log) {
   init_color(MY_BLUE, 23, 795, 1000);
 
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, COLOR_WHITE, COLOR_CYAN);
+  init_pair(1, COLOR_BLACK, COLOR_CYAN);
 
   // Set up a window that takes up the bottom half of the screen, for message input
   int y_start = LINES / 2;
