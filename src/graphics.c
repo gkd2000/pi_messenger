@@ -1,7 +1,5 @@
 #include <graphics.h>
 
-#define MY_BLUE 20
-
 extern char Displayed_Msg[];
 extern char *other_pi_ts_name;
 extern pthread_mutex_t Msg_Lock;
@@ -93,8 +91,13 @@ void Start_Graphics(LOGWINDOW *log) {
   }
   start_color();
 
+  init_color(MY_BLUE, 23, 795, 1000);
+
   // Define the foreground and background color pair, apply it to the entire screen background
-  init_pair(1, COLOR_BLACK, COLOR_MAGENTA);
+  init_pair(1, COLOR_BLACK, MY_BLUE);
+  init_pair(2, MY_BLUE, COLOR_BLACK);
+  init_pair(3, COLOR_WHITE, MY_BLUE);
+  bkgd(COLOR_PAIR(1));
 
   // Set up a window that takes up the bottom half of the screen, for message input
   int y_start = LINES / 2;
@@ -254,10 +257,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
   char input_msg[MAX_MESSAGE_LENGTH];
   bool logs_visible = FALSE;
   int ui_received = NO_USER_INPUT;
-  // Make getch() time out so that we can check if the message display needs
-  // to be updated. Note this only applies to stdscr
-  // timeout(10);
-
+  int cur_color = 1;
   // GENIUS: initialize a variable to keep track of the scroll state
   int scroll_top = 0;
 
@@ -285,6 +285,9 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
       logs_visible = !logs_visible;
     } else if (logs_visible && (c == KEY_UP || c == KEY_DOWN)) {
       scroll_log_window(c, &scroll_top, log);
+    } else if (c == 'C' || c == 'c') {
+      cur_color = (cur_color % NUM_COLOR_SCHEMES) + 1;
+      bkgd(COLOR_PAIR(cur_color));
     }
   }
   Cleanup_Graphics(ui_win, ui_panel, log);
@@ -329,7 +332,6 @@ static void show_log_window(int* scroll_top, LOGWINDOW *log) {
   // Move the message down so that it is still visible and centered in stdscr
   erase();
   traverse_lines_and_write(LINES * 3 / 4);
-  // mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
   // Compute scroll_top to show the most recent part of the log
   int lp = get_lines_printed();
@@ -379,7 +381,7 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
   erase();
   noecho();
   curs_set(0);
-  bkgd(COLOR_PAIR(1));
+  // bkgd(COLOR_PAIR(1));
   hide_panel(ui_panel);
   hide_panel(log->pan);
 
@@ -392,6 +394,8 @@ static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
   doupdate();
 }
 
+// Writes the lines in Msg_Print_Details to stdscr. Assumes that the previous
+// text on stdscr has been cleared
 static void traverse_lines_and_write(int y_center) {
   int y_pos = y_center - Msg_Print_Details.num_lines / 2;
   int x_pos = 0;
@@ -399,8 +403,6 @@ static void traverse_lines_and_write(int y_center) {
   while (line_node != NULL)
   {
     x_pos = (COLS - strlen(line_node->line_txt)) / 2;
-    // move(y_pos, 0);
-    // clrtoeol();
     mvprintw(y_pos, x_pos, "%s", line_node->line_txt);
     line_node = line_node->next;
     y_pos++;
@@ -411,7 +413,6 @@ static void traverse_lines_and_write(int y_center) {
 // still visible
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible) {
   // Prompt for message in new window
-  // mvwprintw(prompt_win, 1, 0, "Start typing your message. Press esc to exit: ");
   curs_set(1);
   echo();
 
@@ -419,7 +420,6 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_vi
   if (!logs_visible) {
     erase();
     traverse_lines_and_write(LINES / 4);
-    // mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
   }
 
   reset_prompt_window(prompt_win);
@@ -487,7 +487,6 @@ static char collect_chars(WINDOW *ui_window, char *msg_buf, int msg_buf_sz) {
     if (c == KEY_BACKSPACE || c == 127 || c == '\b') {
       // Backspace!! delete last character and erase it from screen
       if (cur_sz > 0) {
-        // update_panels();
         msg_buf[cur_sz--] = '\0';
         mvwdelch(ui_window, start_y, start_x + cur_sz);
         wnoutrefresh(ui_window);
