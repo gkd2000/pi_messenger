@@ -61,7 +61,7 @@ void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
     delwin(ui_win);
   }
 
-  use_default_colors();
+  bkgd(COLOR_PAIR(0));
   clear();
   refresh();
   endwin();
