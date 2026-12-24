@@ -7,9 +7,21 @@ extern char *other_pi_ts_name;
 extern pthread_mutex_t Msg_Lock;
 extern pthread_cond_t New_Msg_To_Show;
 
+typedef struct line {
+  char *line_txt;
+  struct line *next;
+} Line_Node_t;
+
+typedef struct {
+  int num_lines;
+  Line_Node_t *first_line;
+} Msg_Print_Details_t;
+
+Msg_Print_Details_t Msg_Print_Details;
+
 /* Internal function prototypes */
 static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_visible);
-static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log);
+static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log);
 static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz);
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log);
 static void show_log_window(int* scroll_top, LOGWINDOW *log);
@@ -96,9 +108,13 @@ void Start_Graphics(LOGWINDOW *log) {
   PANEL *ui_panel = new_panel(ui_win);
 
   // Display a generic message
-  char *displayed_msg = "Welcome! Press space key to start sending a message :)\n";
-  show_msg_display(displayed_msg, ui_panel, log);
+  char *displayed_msg = "Welcome! Press space key to start sending a message :)";
   strncpy (Displayed_Msg, displayed_msg, MAX_MESSAGE_LENGTH);
+  Msg_Print_Details.first_line = NULL;
+  Msg_Print_Details.num_lines = 0;
+  wrap_msg();
+
+  show_msg_display(ui_panel, log);
 
   pthread_t check_msg_update_tid;
   DSP_MSG_ARGS dsp_msg_args = {ui_panel, log};
@@ -156,21 +172,93 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   if (log_visible) {
     // Update bottom of screen
     // update_panels();
-    move(LINES * 3 / 4, 0);
-    clrtoeol();
-    mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    // move(LINES * 3 / 4, 0);
+    // clrtoeol();
+    traverse_lines_and_write(LINES * 3 / 4);
+    // mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else if (ui_visible) {
     // Update top of screen
-    move(LINES / 4, 0);
-    clrtoeol();
-    mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    // move(LINES / 4, 0);
+    // clrtoeol();
+    traverse_lines_and_write(LINES / 4);
+    // mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
     update_panels();
     doupdate();
   } else {
-    show_msg_display(Displayed_Msg, ui_panel, log);
+    show_msg_display(ui_panel, log);
   }
+}
+
+static void free_prev_msg() {
+  Line_Node_t *line_node = Msg_Print_Details.first_line;
+  Line_Node_t *next_node;
+  while (line_node != NULL)
+  {
+    next_node = line_node->next;
+    free(line_node->line_txt);
+    free(line_node);
+    line_node = next_node;
+  }
+  Msg_Print_Details.num_lines = 0;
+}
+
+static void wrap_msg() {
+  int msg_len = strlen(Displayed_Msg);
+  int line_max_width = COLS - 2;
+  int idx_offset_frm_start = line_max_width;
+  int line_start = 0; // Index in Displayed_Msg where the current line beigns
+  Line_Node_t *prev_node = NULL;
+
+  free_prev_msg();
+
+  while (line_start + idx_offset_frm_start < msg_len)
+  {
+    char *line_txt = malloc(line_max_width);
+    while (Displayed_Msg[line_start + idx_offset_frm_start] != ' ' &&
+           idx_offset_frm_start > 0) {
+      idx_offset_frm_start--;
+    }
+
+    if (idx_offset_frm_start > 0) {
+      strncpy(line_txt, Displayed_Msg + line_start, idx_offset_frm_start);
+      line_txt[idx_offset_frm_start] = '\0';
+      line_start += idx_offset_frm_start + 1; // skip over space
+    } else {
+      // No spaces, so just fill line_txt
+      strncpy(line_txt, Displayed_Msg + line_start, line_max_width);
+      line_txt[line_max_width] = '\0';
+      line_start += line_max_width;
+    }
+    idx_offset_frm_start = line_max_width - 1;
+
+    /* Add the line to the linked list*/
+    Line_Node_t *line_node = malloc(sizeof(Line_Node_t));
+    line_node->line_txt = line_txt;
+    line_node->next = NULL;
+    if (prev_node == NULL) {
+      Msg_Print_Details.first_line = line_node;
+    } else {
+      prev_node->next = line_node;
+    }
+    prev_node = line_node;
+    Msg_Print_Details.num_lines++;
+  }
+
+  // Put the rest of the message in the last line
+  char *line_txt = malloc(COLS);
+  strncpy(line_txt, Displayed_Msg + line_start, sizeof(line_txt) - 1);
+  Line_Node_t *line_node = malloc(sizeof(Line_Node_t));
+  line_node->line_txt = line_txt;
+  line_node->next = NULL;
+  if (prev_node == NULL) {
+    Msg_Print_Details.first_line = line_node;
+  } else {
+    prev_node->next = line_node;
+  }
+  prev_node = line_node;
+  Msg_Print_Details.num_lines++;
 }
 
 static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
@@ -201,10 +289,10 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
         update_panels();
         doupdate();
       } else {
-        show_msg_display(Displayed_Msg, ui_panel, log);
+        show_msg_display(ui_panel, log);
       }
     } else if (c == 'l' || c == 'L') {
-      logs_visible ? show_msg_display(Displayed_Msg, ui_panel, log)
+      logs_visible ? show_msg_display( ui_panel, log)
                    : show_log_window(&scroll_top, log);
       logs_visible = !logs_visible;
     } else if (logs_visible && (c == KEY_UP || c == KEY_DOWN)) {
@@ -252,7 +340,8 @@ static void build_and_send_message(WINDOW *m_win, char *hostname, int port, char
 static void show_log_window(int* scroll_top, LOGWINDOW *log) {
   // Move the message down so that it is still visible and centered in stdscr
   erase();
-  mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+  traverse_lines_and_write(LINES * 3 / 4);
+  // mvprintw(LINES * 3 / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
 
   // Compute scroll_top to show the most recent part of the log
   int lp = get_lines_printed();
@@ -296,7 +385,7 @@ void scroll_log_window(int c, int *scroll_top, LOGWINDOW *log) {
   doupdate();
 }
 
-static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {
+static void show_msg_display(PANEL *ui_panel, LOGWINDOW *log) {
   char *instructions1 = "Press 'l' to hide/show logs";
   char *instructions2 = "Press 'F1' to quit";
   erase();
@@ -306,13 +395,28 @@ static void show_msg_display(char *msg, PANEL *ui_panel, LOGWINDOW *log) {
   hide_panel(ui_panel);
   hide_panel(log->pan);
 
-  mvprintw(LINES / 2, (COLS - strlen(msg)) / 2, "%s", msg);
+  traverse_lines_and_write(LINES / 2);
   mvprintw(LINES - 2, 0, "%s", instructions1);
   mvprintw(LINES - 1, 0, "%s", instructions2);
 
   // Refresh stdscr
   update_panels();
   doupdate();
+}
+
+static void traverse_lines_and_write(int y_center) {
+  int y_pos = y_center - Msg_Print_Details.num_lines / 2;
+  int x_pos = 0;
+  Line_Node_t *line_node = Msg_Print_Details.first_line;
+  while (line_node != NULL)
+  {
+    x_pos = COLS - strlen(line_node->line_txt) / 2;
+    mv(y_pos, 0);
+    clrtoeol();
+    mvprintw(y_pos, x_pos, "%s", line_node->line_txt);
+    line_node = line_node->next;
+    y_pos++;
+  }
 }
 
 // Shows the ui_panel for user input and moves the existing message up so it is
@@ -326,7 +430,8 @@ static void show_prompt_window(WINDOW *prompt_win, PANEL *ui_panel, bool logs_vi
   // Move the message up so that it is still visible and centered in stdscr
   if (!logs_visible) {
     erase();
-    mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
+    traverse_lines_and_write(LINES / 4);
+    // mvprintw(LINES / 4, (COLS - strlen(Displayed_Msg)) / 2, "%s", Displayed_Msg);
   }
 
   reset_prompt_window(prompt_win);
