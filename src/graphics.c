@@ -115,7 +115,7 @@ void Start_Graphics(LOGWINDOW *log) {
   Msg_Print_Details.first_line = NULL;
   Msg_Print_Details.num_lines = 0;
   wrap_msg();
-  logft("made %d lines for welcome message", Msg_Print_Details.num_lines);
+  logft(INFO, "made %d lines for welcome message", Msg_Print_Details.num_lines);
 
   show_msg_display(ui_panel, log);
 
