@@ -23,20 +23,21 @@
 - After the mouse has been inactive for 100ms, the cursor is permanently hidden.
   - You can change this behavior by editing `~/.config/sway/config`, for instance if you wanted to add a mouse, or by asking Grace or Vincent.
 
-# Programs Details
+# Programs
 - You can open a basic GUI program to connect to the internet by typing `nmtui` in the terminal and pressing enter.
 - You can run the messenger program we wrote by typing `messenger` in the terminal and pressing enter.
   - messenger is an "alias"; the terminal automatically replaces it with `~/pi_messenger/build/main -i tailscale0 -h <other-pi-hostname>.tail0903cc.ts.net` when you run it.
 - Any other UNIX command supported by Debian can be run, e.g. `cd <newdir>` to change the directory you're in, `ls` to list the contents of the current directory, etc.
 - New packages can be installed with `sudo apt install <package>`, you will have to enter the password, which is different depending on the pi.
 
-# Messenger Program Details
+## Messenger Program
+- There is a 1024 character limit for messages. This is a few paragraphs, and the program will probably run into issues displaying the messages before they reach 1024 characters.
 - If you send a message and the other Pi is not connected to the internet, the program will try to establish a connection with the other Pi for 1-3 minutes, and will appear to be frozen while this happens.
 - If you wish to force quit the program for any reason, you can do Ctrl+C. If this doesn't work, either keyboard input is not getting to the OS (is the keyboard on?), or the operating system itself is frozen for some reason.
 - There is a log file in the `pi_messenger` folder that you can read by typing `messengerlogs` in the terminal. It will open the top of the file, so you should type "G" (captial g) to go to the bottom to read the most recent logs. You can move with the arrow keys.
 
 ## How the Messenger Program Works
-- These Pis have been added to a Tailscale network created by Grace (but configurable by Vincent).
+- These Pis have been added to a Tailscale network owned by Grace (but configurable by Vincent).
 - Tailscale allows for the devices to find each other no matter where they are, so long as they are connected to the internet somehow
 - It also allows Grace and Vincent to log into and modify/fix the Pis from anywhere in the world (again, so long as the Pis are connected to the internet).
 - The `messenger` program has two main threads: the listening thread and the sending thread.
