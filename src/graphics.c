@@ -61,6 +61,8 @@ void Cleanup_Graphics(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log) {
     delwin(ui_win);
   }
 
+  clear();
+  refresh();
   endwin();
 }
 
