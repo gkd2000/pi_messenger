@@ -252,7 +252,7 @@ static void wrap_msg() {
 
   // Put the rest of the message in the last line
   char *line_txt = malloc(COLS);
-  strncpy(line_txt, Displayed_Msg + line_start, sizeof(line_txt) - 1);
+  strncpy(line_txt, Displayed_Msg + line_start, COLS - 1);
   Line_Node_t *line_node = malloc(sizeof(Line_Node_t));
   line_node->line_txt = line_txt;
   line_node->next = NULL;
