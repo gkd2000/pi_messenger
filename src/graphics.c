@@ -547,7 +547,9 @@ static int get_user_msg(WINDOW *prompt_win, char *msg, int max_msg_sz) {
   }
 
   if (confirm_char == 'y' || confirm_char == 'Y') {
+    logft(INFO, "got message %s", candidate_msg);
     strncpy (msg, candidate_msg, max_msg_sz);
+    logft(INFO, "msg contains %s", msg);
     return NEW_USER_INPUT;
   } else {
     return NO_USER_INPUT;
