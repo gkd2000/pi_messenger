@@ -10,7 +10,7 @@
 #define KEY_ESC 27
 #define NEW_USER_INPUT 1
 #define NO_USER_INPUT  0
-#define NUM_COLOR_SCHEMES 7
+#define NUM_COLOR_SCHEMES 11
 #define USAGE_LINES 4
 
 /* Structure definitions */
