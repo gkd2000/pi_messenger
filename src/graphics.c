@@ -311,8 +311,12 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log,
         show_msg_display(ui_panel, log);
       }
     } else if (c == 'l' || c == 'L') {
-      logs_visible ? show_msg_display( ui_panel, log)
-                   : show_log_window(&scroll_top, log);
+      if (logs_visible) {
+        show_msg_display(ui_panel, log);
+      } else {
+        hide_panel(usage_panel);
+        show_log_window(&scroll_top, log);
+      }
       logs_visible = !logs_visible;
     } else if (logs_visible && (c == KEY_UP || c == KEY_DOWN)) {
       scroll_log_window(c, &scroll_top, log);
@@ -321,7 +325,7 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log,
       bkgd(COLOR_PAIR(cur_color));
       wbkgd(usage_win, COLOR_PAIR(cur_color));
     } else if (c == 'u' || c == 'U') {
-      if (panel_hidden(usage_panel)) {
+      if (panel_hidden(usage_panel) && !logs_visible) {
         show_panel(usage_panel);
       } else {
         hide_panel(usage_panel);
