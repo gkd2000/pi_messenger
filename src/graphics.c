@@ -379,6 +379,8 @@ static void graphics_loop(WINDOW *ui_win, PANEL *ui_panel, LOGWINDOW *log,
       random_color_generator(RAND_BACKGROUND_COLOR_ID);
       bkgd(COLOR_PAIR(RAND_PAIR_ID));
       wbkgd(usage_win, COLOR_PAIR(RAND_PAIR_ID));
+      update_panels();
+      doupdate();
       cur_color = RAND_PAIR_ID;
     } else if (c == 'u' || c == 'U') {
       if (panel_hidden(usage_panel) && !logs_visible) {
