@@ -205,6 +205,7 @@ static void clear_prev_lines(int y_center, int num_lines) {
     move(y_pos, 0);
     clrtoeol();
     num_lines--;
+    y_pos++;
   }
 }
 
