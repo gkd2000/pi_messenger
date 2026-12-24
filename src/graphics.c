@@ -115,6 +115,7 @@ void Start_Graphics(LOGWINDOW *log) {
   Msg_Print_Details.first_line = NULL;
   Msg_Print_Details.num_lines = 0;
   wrap_msg();
+  logft("made %d lines for welcome message", Msg_Print_Details.num_lines);
 
   show_msg_display(ui_panel, log);
 
@@ -170,7 +171,7 @@ static void perform_msg_update(PANEL *ui_panel, LOGWINDOW *log) {
   bool ui_visible = !panel_hidden(ui_panel);
   bool log_visible = !panel_hidden(log->pan);
 
-  
+  wrap_msg();
   if (log_visible) {
     // Update bottom of screen
     // update_panels();
@@ -204,6 +205,7 @@ static void free_prev_msg() {
     line_node = next_node;
   }
   Msg_Print_Details.num_lines = 0;
+  Msg_Print_Details.first_line = NULL;
 }
 
 static void wrap_msg() {
